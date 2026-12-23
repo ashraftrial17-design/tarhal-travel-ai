@@ -63,7 +63,9 @@ fun MainAppNavigation() {
         val navBackStackEntry by navController.currentBackStackEntryAsState()
         val currentRoute = navBackStackEntry?.destination?.route ?: Screen.Home.route
 
-        val currentScreen = Screen.navItems.find { it.route == currentRoute } ?: Screen.Home
+        // Defensively discard any unexpected null entries before reading Screen properties.
+        val navigationItems = Screen.navItems.filterNotNull()
+        val currentScreen = navigationItems.firstOrNull { screen -> screen.route == currentRoute } ?: Screen.Home
 
         ModalNavigationDrawer(
             drawerState = drawerState,
@@ -101,7 +103,7 @@ fun MainAppNavigation() {
 
                         Spacer(modifier = Modifier.height(16.dp))
 
-                        Screen.navItems.forEach { screen ->
+                        navigationItems.forEach { screen ->
                             NavigationDrawerItem(
                                 icon = {
                                     Icon(
