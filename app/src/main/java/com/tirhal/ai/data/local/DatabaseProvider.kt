@@ -28,7 +28,8 @@ object DatabaseProvider {
                 "tirhal_database"
             )
                 .addMigrations(MIGRATION_1_2)
-                .fallbackToDestructiveMigration()
+                // Never erase a user's local database to recover from a missing migration.
+                // Unsupported upgrades must fail visibly until an explicit migration is added.
                 .build()
             INSTANCE = instance
             instance
