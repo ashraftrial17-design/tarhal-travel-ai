@@ -2,14 +2,19 @@ package com.tirhal.ai.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.tirhal.ai.R
 
-// Keep one predictable family with the platform's native Arabic fallback.
-// IBM Plex Sans Arabic remains a separate asset-integration task until its
-// licensed font files can be bundled and checked on real Android devices.
-private val TarhalSans = FontFamily.SansSerif
+// IBM Plex Sans Arabic assets are bundled from the official IBM/plex repository.
+private val TarhalSans = FontFamily(
+    Font(R.font.ibm_plex_sans_arabic_regular, FontWeight.Normal),
+    Font(R.font.ibm_plex_sans_arabic_medium, FontWeight.Medium),
+    Font(R.font.ibm_plex_sans_arabic_semibold, FontWeight.SemiBold),
+    Font(R.font.ibm_plex_sans_arabic_bold, FontWeight.Bold)
+)
 
 private fun tarhalTextStyle(
     weight: FontWeight,
@@ -22,8 +27,7 @@ private fun tarhalTextStyle(
     lineHeight = lineHeight.sp
 )
 
-// Define every Material 3 typography role so individual components do not
-// silently fall back to a different family or inconsistent line metrics.
+// Define every Material 3 typography role with consistent Arabic-capable font metrics.
 val Typography = Typography(
     displayLarge = tarhalTextStyle(FontWeight.Normal, 57, 64),
     displayMedium = tarhalTextStyle(FontWeight.Normal, 45, 52),
