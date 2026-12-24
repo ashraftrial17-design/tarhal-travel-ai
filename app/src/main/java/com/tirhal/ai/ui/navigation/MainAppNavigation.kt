@@ -41,6 +41,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.tirhal.ai.R
+import com.tirhal.ai.ui.components.TarhalBrandLogo
 import com.tirhal.ai.ui.screens.AICenterScreen
 import com.tirhal.ai.ui.screens.BookingsScreen
 import com.tirhal.ai.ui.screens.ClientsScreen
@@ -85,20 +86,12 @@ fun MainAppNavigation() {
                                     color = MaterialTheme.colorScheme.primaryContainer,
                                     shape = RoundedCornerShape(12.dp)
                                 )
-                                .padding(16.dp)
+                                .padding(12.dp)
                         ) {
-                            Column {
-                                Text(
-                                    text = stringResource(id = R.string.app_name),
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
-                                Text(
-                                    text = stringResource(id = R.string.logo_subtitle),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
-                                )
-                            }
+                            TarhalBrandLogo(
+                                modifier = Modifier.fillMaxWidth(),
+                                imageHeight = 112.dp
+                            )
                         }
 
                         Spacer(modifier = Modifier.height(16.dp))
