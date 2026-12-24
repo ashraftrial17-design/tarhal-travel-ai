@@ -20,6 +20,12 @@ interface TravelerDao {
     @Query("SELECT * FROM travelers WHERE clientId = :clientId ORDER BY createdAt DESC")
     fun getTravelersByClientId(clientId: Long): Flow<List<TravelerEntity>>
 
+    @Query("SELECT * FROM travelers")
+    suspend fun getAllTravelersForSecurityMigration(): List<TravelerEntity>
+
+    @Query("UPDATE travelers SET passportNumber = :ciphertext, passportNumberLookupHmac = :lookupHmac WHERE id = :id")
+    suspend fun updatePassportSecurityFields(id: Long, ciphertext: String, lookupHmac: String)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertTraveler(traveler: TravelerEntity): Long
 
