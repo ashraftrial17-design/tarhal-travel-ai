@@ -20,6 +20,12 @@ object DatabaseProvider {
         }
     }
 
+    val MIGRATION_2_3 = object : Migration(2, 3) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE travelers ADD COLUMN passportNumberLookupHmac TEXT DEFAULT NULL")
+        }
+    }
+
     fun getDatabase(context: Context): TirhalDatabase {
         return INSTANCE ?: synchronized(this) {
             val instance = Room.databaseBuilder(
@@ -27,8 +33,7 @@ object DatabaseProvider {
                 TirhalDatabase::class.java,
                 "tirhal_database"
             )
-                .addMigrations(MIGRATION_1_2)
-                .fallbackToDestructiveMigration()
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
             INSTANCE = instance
             instance
