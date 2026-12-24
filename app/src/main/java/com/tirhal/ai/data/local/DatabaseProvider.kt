@@ -22,7 +22,8 @@ object DatabaseProvider {
 
     val MIGRATION_2_3 = object : Migration(2, 3) {
         override fun migrate(db: SupportSQLiteDatabase) {
-            db.execSQL("ALTER TABLE travelers ADD COLUMN passportNumberLookupHmac TEXT DEFAULT NULL")
+            // Nullable column: legacy passport values remain intact until the Kotlin/Keystore pass runs.
+            db.execSQL("ALTER TABLE travelers ADD COLUMN passportNumberLookupHmac TEXT")
         }
     }
 
@@ -34,6 +35,7 @@ object DatabaseProvider {
                 "tirhal_database"
             )
                 .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                // Deliberately no destructive fallback: unknown migrations must fail safely.
                 .build()
             INSTANCE = instance
             instance
