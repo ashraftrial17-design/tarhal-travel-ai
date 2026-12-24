@@ -22,7 +22,9 @@ data class TravelerEntity(
     val id: Long = 0,
     val clientId: Long? = null,
     val fullName: String,
+    /** Stored as versioned AES-GCM ciphertext in Room; plaintext exists only in memory. */
     val passportNumber: String? = null,
+    val passportNumberLookupHmac: String? = null,
     val nationalId: String? = null,
     val nationality: String? = null,
     val dateOfBirth: String? = null,
