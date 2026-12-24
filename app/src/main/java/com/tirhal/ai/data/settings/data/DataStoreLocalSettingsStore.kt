@@ -10,6 +10,7 @@ import com.tirhal.ai.data.settings.domain.SettingValue
 import com.tirhal.ai.data.settings.domain.SettingsValidation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.util.Locale
 
 private val Context.tarhalSettingsDataStore by preferencesDataStore(name = "tarhal_settings")
 
@@ -56,12 +57,13 @@ class DataStoreLocalSettingsStore(context: Context) : LocalSettingsStore {
     ) {
         requireSupportedScope(scope)
         validateOwnerId(ownerId)
+        require(definition.scope == scope) { "Definition scope does not match storage scope" }
         val key = preferenceKey(definition, scope, ownerId)
         dataStore.edit { preferences -> preferences.remove(key) }
     }
 
     private fun preferenceKey(definition: SettingDefinition, scope: SettingScope, ownerId: String) =
-        stringPreferencesKey("setting.v1.${scope.name.lowercase()}.$ownerId.${definition.key}")
+        stringPreferencesKey("setting.v1.${scope.name.lowercase(Locale.ROOT)}.$ownerId.${definition.key}")
 
     private fun requireSupportedScope(scope: SettingScope) {
         require(scope == SettingScope.USER || scope == SettingScope.DEVICE) {
