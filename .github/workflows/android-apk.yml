@@ -2,7 +2,7 @@ name: Android APK Packaging & Distribution
 
 on:
   push:
-    branches: [ "Main", "stage-12-installable-debug-apk" ]
+    branches: [ "Main", "stage-12-installable-debug-apk", "security/passport-field-encryption" ]
   pull_request:
     branches: [ "Main" ]
   workflow_dispatch:
