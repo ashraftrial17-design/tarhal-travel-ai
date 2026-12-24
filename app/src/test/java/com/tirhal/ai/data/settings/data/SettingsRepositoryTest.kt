@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
@@ -37,6 +36,17 @@ class SettingsRepositoryTest {
         val result = repository.observeResolved(definition, userId = "staff-1", deviceId = "device-1").first()
         assertEquals(SettingValue.EnumValue("dark"), result.value)
         assertEquals(SettingsValueSource.USER_OVERRIDE, result.source)
+    }
+
+    @Test
+    fun clearingOverrideRestoresDefinitionDefault() = runBlocking {
+        val repository = DefaultSettingsRepository(FakeLocalSettingsStore())
+        repository.setUserOverride(definition, userId = "staff-1", value = SettingValue.EnumValue("dark"))
+        repository.clearUserOverride(definition, userId = "staff-1")
+
+        val result = repository.observeResolved(definition, userId = "staff-1", deviceId = "device-1").first()
+        assertEquals(definition.defaultValue, result.value)
+        assertEquals(SettingsValueSource.DEFINITION_DEFAULT, result.source)
     }
 
     @Test
