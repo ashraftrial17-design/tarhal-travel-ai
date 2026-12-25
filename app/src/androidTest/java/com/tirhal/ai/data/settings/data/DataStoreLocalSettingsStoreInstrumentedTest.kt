@@ -37,7 +37,8 @@ class DataStoreLocalSettingsStoreInstrumentedTest {
 
         val userId = "instrumented-staff"
         val otherUserId = "instrumented-other-staff"
-        val deviceId = "instrumented-device"
+        // Intentionally reuse the same owner string to prove scope is part of the storage namespace.
+        val deviceId = userId
 
         store.removeOverride(userDefinition, SettingScope.USER, userId)
         store.removeOverride(userDefinition, SettingScope.USER, otherUserId)
