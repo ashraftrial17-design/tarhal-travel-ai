@@ -106,7 +106,22 @@ fun TirhalAITheme(content: @Composable () -> Unit) {
     val colorScheme = if (useDarkTheme) {
         darkColorScheme(primary = brandPrimary, onPrimary = Color.White)
     } else {
-        lightColorScheme(\n            primary = brandPrimary,\n            onPrimary = Color.White,\n            secondary = SecondaryTeal,\n            onSecondary = OnSecondaryWhite,\n            tertiary = TertiaryAmber,\n            onTertiary = OnTertiaryBlack,\n            background = BackgroundLight,\n            onBackground = OnBackgroundDark,\n            surface = SurfaceLight,\n            onSurface = OnSurfaceDark,\n            surfaceVariant = SurfaceVariant,\n            onSurfaceVariant = OnSurfaceVariant,\n            outline = OutlineBorder,\n            error = ErrorRed\n        )
+        lightColorScheme(
+            primary = brandPrimary,
+            onPrimary = Color.White,
+            secondary = SecondaryTeal,
+            onSecondary = OnSecondaryWhite,
+            tertiary = TertiaryAmber,
+            onTertiary = OnTertiaryBlack,
+            background = BackgroundLight,
+            onBackground = OnBackgroundDark,
+            surface = SurfaceLight,
+            onSurface = OnSurfaceDark,
+            surfaceVariant = SurfaceVariant,
+            onSurfaceVariant = OnSurfaceVariant,
+            outline = OutlineBorder,
+            error = ErrorRed
+        )
     }
     val scale = (fontScale.value as SettingValue.DecimalValue).value.toFloat()
     val density = LocalDensity.current
