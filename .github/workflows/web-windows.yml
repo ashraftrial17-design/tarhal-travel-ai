@@ -63,36 +63,9 @@ jobs:
       - name: Install desktop dependencies
         run: npm install --no-audit --no-fund
       - name: Generate Windows icon from the official Tarhal logo
-        shell: pwsh
         run: |
           python -m pip install --disable-pip-version-check Pillow
-          @'
-          from pathlib import Path
-          from PIL import Image
-
-          source = Path("../web/public/brand/tarhal-logo-original.webp")
-          output = Path("src-tauri/icons/icon.ico")
-          output.parent.mkdir(parents=True, exist_ok=True)
-
-          with Image.open(source) as original:
-              logo = original.convert("RGBA")
-              canvas_size = 256
-              margin = 12
-              scale = min((canvas_size - 2 * margin) / logo.width,
-                          (canvas_size - 2 * margin) / logo.height)
-              size = (max(1, round(logo.width * scale)),
-                      max(1, round(logo.height * scale)))
-              resized = logo.resize(size, Image.Resampling.LANCZOS)
-              canvas = Image.new("RGBA", (canvas_size, canvas_size), (0, 0, 0, 0))
-              position = ((canvas_size - size[0]) // 2,
-                          (canvas_size - size[1]) // 2)
-              canvas.alpha_composite(resized, position)
-              canvas.save(output, format="ICO",
-                          sizes=[(16, 16), (24, 24), (32, 32),
-                                 (48, 48), (64, 64), (128, 128), (256, 256)])
-          '@ | python -
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if (!(Test-Path "src-tauri/icons/icon.ico")) { throw "Windows icon was not generated" }
+          python scripts/generate_icon.py
       - name: Build Windows installer
         run: npm run tauri -- build
       - name: Upload Windows installer
