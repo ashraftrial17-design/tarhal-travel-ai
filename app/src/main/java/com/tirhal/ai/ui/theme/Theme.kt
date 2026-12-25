@@ -134,7 +134,7 @@ fun TirhalAITheme(content: @Composable () -> Unit) {
         SideEffect {
             view.context.findActivity()?.window?.let { window ->
                 window.statusBarColor = colorScheme.primary.toArgb()
-                WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = colorScheme.primary.luminance() > 0.5f
+                WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = shouldUseDarkStatusBarIcons(colorScheme.primary)
             }
         }
     }
