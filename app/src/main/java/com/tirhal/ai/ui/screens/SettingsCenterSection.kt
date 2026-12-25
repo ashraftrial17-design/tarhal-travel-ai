@@ -44,10 +44,10 @@ import com.tirhal.ai.data.settings.domain.SettingsPolicy
 import com.tirhal.ai.data.settings.domain.SettingsRepository
 import com.tirhal.ai.data.settings.domain.SettingsResolver
 import java.math.BigDecimal
-import com.tirhal.ai.ui.theme.AppearanceAppearanceButtonScaleDefinition
-import com.tirhal.ai.ui.theme.AppearanceAppearanceFontScaleDefinition
-import com.tirhal.ai.ui.theme.AppearanceAppearancePrimaryColorDefinition
-import com.tirhal.ai.ui.theme.AppearanceAppearanceThemeModeDefinition
+import com.tirhal.ai.ui.theme.AppearanceButtonScaleDefinition
+import com.tirhal.ai.ui.theme.AppearanceFontScaleDefinition
+import com.tirhal.ai.ui.theme.AppearancePrimaryColorDefinition
+import com.tirhal.ai.ui.theme.AppearanceThemeModeDefinition
 import com.tirhal.ai.ui.theme.hasAccessibleBrandContrast
 import kotlinx.coroutines.launch
 
@@ -86,17 +86,17 @@ fun SettingsCenterSection() {
     }
 
     val themeResolution by remember(repository, deviceId) {
-        repository.observeResolved(ThemeModeDefinition, ThemePolicy, userId = "", deviceId = deviceId)
-    }.collectAsState(initial = SettingsResolver.resolve(ThemeModeDefinition))
+        repository.observeResolved(AppearanceThemeModeDefinition, ThemePolicy, userId = "", deviceId = deviceId)
+    }.collectAsState(initial = SettingsResolver.resolve(AppearanceThemeModeDefinition))
     val colorResolution by remember(repository, deviceId) {
-        repository.observeResolved(PrimaryColorDefinition, PrimaryColorPolicy, userId = "", deviceId = deviceId)
-    }.collectAsState(initial = SettingsResolver.resolve(PrimaryColorDefinition))
+        repository.observeResolved(AppearancePrimaryColorDefinition, PrimaryColorPolicy, userId = "", deviceId = deviceId)
+    }.collectAsState(initial = SettingsResolver.resolve(AppearancePrimaryColorDefinition))
     val fontResolution by remember(repository, deviceId) {
-        repository.observeResolved(FontScaleDefinition, FontScalePolicy, userId = "", deviceId = deviceId)
-    }.collectAsState(initial = SettingsResolver.resolve(FontScaleDefinition))
+        repository.observeResolved(AppearanceFontScaleDefinition, FontScalePolicy, userId = "", deviceId = deviceId)
+    }.collectAsState(initial = SettingsResolver.resolve(AppearanceFontScaleDefinition))
     val buttonResolution by remember(repository, deviceId) {
-        repository.observeResolved(ButtonScaleDefinition, ButtonScalePolicy, userId = "", deviceId = deviceId)
-    }.collectAsState(initial = SettingsResolver.resolve(ButtonScaleDefinition))
+        repository.observeResolved(AppearanceButtonScaleDefinition, ButtonScalePolicy, userId = "", deviceId = deviceId)
+    }.collectAsState(initial = SettingsResolver.resolve(AppearanceButtonScaleDefinition))
 
     val themeMode = (themeResolution.value as SettingValue.EnumValue).value
     val primaryColorHex = (colorResolution.value as SettingValue.ColorValue).value
@@ -134,7 +134,7 @@ fun SettingsCenterSection() {
                     modifier = Modifier.fillMaxWidth().clickable {
                         scope.launch {
                             repository.setDeviceOverride(
-                                ThemeModeDefinition, ThemePolicy, deviceId, SettingValue.EnumValue(value)
+                                AppearanceThemeModeDefinition, ThemePolicy, deviceId, SettingValue.EnumValue(value)
                             )
                         }
                     },
@@ -145,7 +145,7 @@ fun SettingsCenterSection() {
                         onClick = {
                             scope.launch {
                                 repository.setDeviceOverride(
-                                    ThemeModeDefinition, ThemePolicy, deviceId, SettingValue.EnumValue(value)
+                                    AppearanceThemeModeDefinition, ThemePolicy, deviceId, SettingValue.EnumValue(value)
                                 )
                             }
                         }
@@ -168,7 +168,7 @@ fun SettingsCenterSection() {
                             .clickable {
                                 scope.launch {
                                     repository.setDeviceOverride(
-                                        PrimaryColorDefinition, PrimaryColorPolicy, deviceId,
+                                        AppearancePrimaryColorDefinition, PrimaryColorPolicy, deviceId,
                                         SettingValue.ColorValue(hex)
                                     )
                                 }
@@ -213,7 +213,7 @@ fun SettingsCenterSection() {
                 onValueChangeFinished = {
                     scope.launch {
                         repository.setDeviceOverride(
-                            FontScaleDefinition, FontScalePolicy, deviceId,
+                            AppearanceFontScaleDefinition, FontScalePolicy, deviceId,
                             SettingValue.DecimalValue(BigDecimal.valueOf(fontScale.toDouble()))
                         )
                     }
@@ -228,7 +228,7 @@ fun SettingsCenterSection() {
                 onValueChangeFinished = {
                     scope.launch {
                         repository.setDeviceOverride(
-                            ButtonScaleDefinition, ButtonScalePolicy, deviceId,
+                            AppearanceButtonScaleDefinition, ButtonScalePolicy, deviceId,
                             SettingValue.DecimalValue(BigDecimal.valueOf(buttonScale.toDouble()))
                         )
                     }
