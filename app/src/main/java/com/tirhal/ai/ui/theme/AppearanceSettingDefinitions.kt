@@ -63,3 +63,7 @@ private fun contrastRatio(first: Color, second: Color): Float {
     val darker = minOf(firstLuminance, secondLuminance)
     return (lighter + 0.05f) / (darker + 0.05f)
 }
+
+
+internal fun shouldUseDarkStatusBarIcons(statusBarColor: Color): Boolean =
+    statusBarColor.luminance() > 0.5f
