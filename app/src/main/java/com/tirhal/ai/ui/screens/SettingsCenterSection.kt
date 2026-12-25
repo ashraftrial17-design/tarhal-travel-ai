@@ -39,57 +39,29 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tirhal.ai.data.settings.data.DataStoreLocalSettingsStore
 import com.tirhal.ai.data.settings.data.DefaultSettingsRepository
-import com.tirhal.ai.data.settings.domain.SettingDataType
-import com.tirhal.ai.data.settings.domain.SettingDefinition
-import com.tirhal.ai.data.settings.domain.SettingScope
 import com.tirhal.ai.data.settings.domain.SettingValue
 import com.tirhal.ai.data.settings.domain.SettingsPolicy
 import com.tirhal.ai.data.settings.domain.SettingsRepository
 import com.tirhal.ai.data.settings.domain.SettingsResolver
 import java.math.BigDecimal
+import com.tirhal.ai.ui.theme.AppearanceAppearanceButtonScaleDefinition
+import com.tirhal.ai.ui.theme.AppearanceAppearanceFontScaleDefinition
+import com.tirhal.ai.ui.theme.AppearanceAppearancePrimaryColorDefinition
+import com.tirhal.ai.ui.theme.AppearanceAppearanceThemeModeDefinition
+import com.tirhal.ai.ui.theme.hasAccessibleBrandContrast
 import kotlinx.coroutines.launch
-
-private val ThemeModeDefinition = SettingDefinition(
-    key = "appearance.theme_mode",
-    scope = SettingScope.DEVICE,
-    dataType = SettingDataType.ENUM,
-    defaultValue = SettingValue.EnumValue("system"),
-    allowedValues = setOf(
-        SettingValue.EnumValue("light"),
-        SettingValue.EnumValue("dark"),
-        SettingValue.EnumValue("system")
-    )
-)
-
-private val PrimaryColorDefinition = SettingDefinition(
-    key = "appearance.primary_color",
-    scope = SettingScope.DEVICE,
-    dataType = SettingDataType.COLOR,
-    defaultValue = SettingValue.ColorValue("#6A3FA0")
-)
-
-private val FontScaleDefinition = SettingDefinition(
-    key = "typography.font_scale",
-    scope = SettingScope.DEVICE,
-    dataType = SettingDataType.DECIMAL,
-    defaultValue = SettingValue.DecimalValue(BigDecimal("1.0")),
-    minDecimal = BigDecimal("0.85"),
-    maxDecimal = BigDecimal("1.30")
-)
-
-private val ButtonScaleDefinition = SettingDefinition(
-    key = "interaction.button_scale",
-    scope = SettingScope.DEVICE,
-    dataType = SettingDataType.DECIMAL,
-    defaultValue = SettingValue.DecimalValue(BigDecimal("1.0")),
-    minDecimal = BigDecimal("0.85"),
-    maxDecimal = BigDecimal("1.25")
-)
 
 private val ThemePolicy = SettingsPolicy()
 private val PrimaryColorPolicy = SettingsPolicy()
 private val FontScalePolicy = SettingsPolicy()
 private val ButtonScalePolicy = SettingsPolicy()
+
+private fun parseAccessibleBrandColor(value: String): Color? {
+    val normalized = value.trim()
+    if (!Regex("#[0-9A-Fa-f]{6}").matches(normalized)) return null
+    val color = runCatching { Color(AndroidColor.parseColor(normalized)) }.getOrNull() ?: return null
+    return color.takeIf(::hasAccessibleBrandContrast)
+}
 
 private val TarhalColorChoices = listOf(
     "#6A3FA0",
@@ -214,22 +186,21 @@ fun SettingsCenterSection() {
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 label = { Text("أدخل لوناً مخصصاً بصيغة #RRGGBB") },
-                supportingText = { Text("مثال: #6A3FA0") }
+                supportingText = { Text("مثال: #6A3FA0 — يُقبل اللون عند ضمان تباين النص بمستوى 4.5:1 على الأقل") }
             )
             Button(
                 onClick = {
                     val normalized = customColorHex.trim().uppercase()
-                    val valid = Regex("#[0-9A-F]{6}").matches(normalized)
-                    if (valid) {
+                    if (parseAccessibleBrandColor(normalized) != null) {
                         scope.launch {
                             repository.setDeviceOverride(
-                                PrimaryColorDefinition, PrimaryColorPolicy, deviceId,
+                                AppearancePrimaryColorDefinition, PrimaryColorPolicy, deviceId,
                                 SettingValue.ColorValue(normalized)
                             )
                         }
                     }
                 },
-                enabled = Regex("#[0-9A-Fa-f]{6}").matches(customColorHex.trim()),
+                enabled = parseAccessibleBrandColor(customColorHex) != null,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("تطبيق اللون المخصص")
@@ -276,7 +247,7 @@ fun SettingsCenterSection() {
                 ) {
                     Text(
                         "معاينة التفضيلات",
-                        color = Color(AndroidColor.parseColor(primaryColorHex)),
+                        color = MaterialTheme.colorScheme.onSurface,
                         fontSize = (MaterialTheme.typography.titleSmall.fontSize.value * fontScale).sp
                     )
                     Text(
