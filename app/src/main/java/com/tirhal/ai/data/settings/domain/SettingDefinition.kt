@@ -29,6 +29,17 @@ data class SettingDefinition(
         require(allowedValues.all { it.dataType == dataType }) {
             "Allowed values must match $dataType"
         }
+
+        val defaultValidation = SettingsValidation.validate(this, defaultValue)
+        require(defaultValidation.isValid) {
+            "Definition default is invalid: ${defaultValidation.errors.joinToString()}"
+        }
+        allowedValues.forEach { allowedValue ->
+            val validation = SettingsValidation.validate(this, allowedValue)
+            require(validation.isValid) {
+                "An allowed value violates definition constraints: ${validation.errors.joinToString()}"
+            }
+        }
     }
 
     companion object {
