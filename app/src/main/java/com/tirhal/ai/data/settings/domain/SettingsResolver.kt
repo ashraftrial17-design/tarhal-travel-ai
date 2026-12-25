@@ -6,8 +6,7 @@ package com.tirhal.ai.data.settings.domain
  * Order:
  * 1. A valid enforced administrative value always wins.
  * 2. A valid device override wins only for DEVICE-scoped definitions.
- * 3. A valid user override wins only when policy permits customization and
- *    the setting is not DEVICE-scoped.
+ * 3. A valid user override wins only for USER-scoped definitions when policy permits.
  * 4. The policy default, or the definition default, is used otherwise.
  *
  * This resolver is a presentation/configuration rule only. It never grants
@@ -50,7 +49,7 @@ object SettingsResolver {
             }
         }
 
-        if (policy.allowedToCustomize && definition.scope != SettingScope.DEVICE) {
+        if (policy.allowedToCustomize && definition.scope == SettingScope.USER) {
             if (userOverride != null && SettingsValidation.validate(definition, userOverride).isValid) {
                 return SettingsResolution(
                     value = userOverride,
