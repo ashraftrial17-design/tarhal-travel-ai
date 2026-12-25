@@ -37,6 +37,27 @@ private fun Context.findActivity(): Activity? {
     return null
 }
 
+private val LightColorScheme = lightColorScheme(
+    primary = PrimaryViolet,
+    onPrimary = OnPrimaryWhite,
+    primaryContainer = PrimaryContainerViolet,
+    onPrimaryContainer = OnPrimaryContainerViolet,
+    secondary = SecondaryTeal,
+    onSecondary = OnSecondaryWhite,
+    secondaryContainer = SecondaryContainerTeal,
+    onSecondaryContainer = OnSecondaryContainerTeal,
+    tertiary = TertiaryAmber,
+    onTertiary = OnTertiaryBlack,
+    background = BackgroundLight,
+    onBackground = OnBackgroundDark,
+    surface = SurfaceLight,
+    onSurface = OnSurfaceDark,
+    surfaceVariant = SurfaceVariant,
+    onSurfaceVariant = OnSurfaceVariant,
+    outline = OutlineBorder,
+    error = ErrorRed
+)
+
 private val TarhalShapes = Shapes(
     extraSmall = RoundedCornerShape(6.dp),
     small = RoundedCornerShape(10.dp),
