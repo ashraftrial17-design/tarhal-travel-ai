@@ -7,6 +7,12 @@ on:
     branches: [ "Main" ]
   workflow_dispatch:
 
+# Keep only the newest run active for each branch; rapid follow-up commits should not
+# consume runners with redundant builds of superseded commits.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: Build & Artifacts
