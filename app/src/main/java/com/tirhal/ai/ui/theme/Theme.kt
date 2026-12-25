@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Density
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.core.view.WindowCompat
 import com.tirhal.ai.data.settings.data.DataStoreLocalSettingsStore
@@ -105,11 +106,11 @@ fun TirhalAITheme(content: @Composable () -> Unit) {
     val colorScheme = if (useDarkTheme) {
         darkColorScheme(primary = brandPrimary, onPrimary = Color.White)
     } else {
-        LightColorScheme.copy(primary = brandPrimary, onPrimary = Color.White)
+        lightColorScheme(\n            primary = brandPrimary,\n            onPrimary = Color.White,\n            secondary = SecondaryTeal,\n            onSecondary = OnSecondaryWhite,\n            tertiary = TertiaryAmber,\n            onTertiary = OnTertiaryBlack,\n            background = BackgroundLight,\n            onBackground = OnBackgroundDark,\n            surface = SurfaceLight,\n            onSurface = OnSurfaceDark,\n            surfaceVariant = SurfaceVariant,\n            onSurfaceVariant = OnSurfaceVariant,\n            outline = OutlineBorder,\n            error = ErrorRed\n        )
     }
     val scale = (fontScale.value as SettingValue.DecimalValue).value.toFloat()
     val density = LocalDensity.current
-    val scaledDensity = remember(density, scale) { density.copy(fontScale = density.fontScale * scale) }
+    val scaledDensity = remember(density, scale) { Density(density = density.density, fontScale = density.fontScale * scale) }
     val view = androidx.compose.ui.platform.LocalView.current
 
     if (!view.isInEditMode) {
