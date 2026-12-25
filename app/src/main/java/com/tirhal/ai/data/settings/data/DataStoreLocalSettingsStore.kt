@@ -15,8 +15,8 @@ import java.util.Locale
 private val Context.tarhalSettingsDataStore by preferencesDataStore(name = "tarhal_settings")
 
 /**
- * Offline-first storage. Keys are namespaced by scope and owner so employee and
- * installation preferences cannot overwrite one another.
+ * Offline-first storage. USER and DEVICE values use independent, collision-safe
+ * namespaces. This local store is for preferences, never authorization decisions.
  */
 class DataStoreLocalSettingsStore(context: Context) : LocalSettingsStore {
     private val dataStore = context.applicationContext.tarhalSettingsDataStore
@@ -28,6 +28,7 @@ class DataStoreLocalSettingsStore(context: Context) : LocalSettingsStore {
     ): Flow<SettingValue?> {
         requireSupportedScope(scope)
         validateOwnerId(ownerId)
+        require(definition.scope == scope) { "Definition scope does not match storage scope" }
         val key = preferenceKey(definition, scope, ownerId)
         return dataStore.data.map { preferences ->
             preferences[key]?.let { SettingValueCodec.decode(it, definition.dataType) }
@@ -63,7 +64,7 @@ class DataStoreLocalSettingsStore(context: Context) : LocalSettingsStore {
     }
 
     private fun preferenceKey(definition: SettingDefinition, scope: SettingScope, ownerId: String) =
-        stringPreferencesKey("setting.v1.${scope.name.lowercase(Locale.ROOT)}.$ownerId.${definition.key}")
+        stringPreferencesKey(SettingsStorageKey.create(scope, ownerId, definition.key))
 
     private fun requireSupportedScope(scope: SettingScope) {
         require(scope == SettingScope.USER || scope == SettingScope.DEVICE) {
@@ -77,5 +78,18 @@ class DataStoreLocalSettingsStore(context: Context) : LocalSettingsStore {
 
     private companion object {
         val OWNER_ID_PATTERN = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
+    }
+}
+
+/**
+ * Length-independent component encoding prevents delimiter ambiguity when IDs
+ * or setting keys contain dots or other namespace punctuation.
+ */
+internal object SettingsStorageKey {
+    fun create(scope: SettingScope, ownerId: String, settingKey: String): String =
+        "setting.v2.${scope.name.lowercase(Locale.ROOT)}.${ownerId.toHex()}.${settingKey.toHex()}"
+
+    private fun String.toHex(): String = encodeToByteArray().joinToString("") { byte ->
+        (byte.toInt() and 0xff).toString(16).padStart(2, '0')
     }
 }
