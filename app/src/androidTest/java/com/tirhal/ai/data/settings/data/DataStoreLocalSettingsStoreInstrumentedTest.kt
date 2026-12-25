@@ -29,7 +29,7 @@ class DataStoreLocalSettingsStoreInstrumentedTest {
             defaultValue = SettingValue.StringValue("default")
         )
         val deviceDefinition = SettingDefinition(
-            key = "test.instrumented.device_value",
+            key = "test.instrumented.user_value",
             scope = SettingScope.DEVICE,
             dataType = SettingDataType.STRING,
             defaultValue = SettingValue.StringValue("device-default")
@@ -54,7 +54,7 @@ class DataStoreLocalSettingsStoreInstrumentedTest {
         val deviceValue = SettingValue.StringValue("device-only-preference")
         store.putOverride(deviceDefinition, SettingScope.DEVICE, deviceId, deviceValue)
         assertEquals(deviceValue, store.observeOverride(deviceDefinition, SettingScope.DEVICE, deviceId).first())
-        assertNull(store.observeOverride(userDefinition, SettingScope.USER, userId).first().takeIf { it == null })
+        assertEquals(userValue, store.observeOverride(userDefinition, SettingScope.USER, userId).first())
 
         store.removeOverride(userDefinition, SettingScope.USER, userId)
         store.removeOverride(deviceDefinition, SettingScope.DEVICE, deviceId)
