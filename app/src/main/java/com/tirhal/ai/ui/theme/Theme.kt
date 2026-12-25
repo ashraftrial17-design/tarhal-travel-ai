@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.CompositionLocalProvider
@@ -103,12 +104,13 @@ fun TirhalAITheme(content: @Composable () -> Unit) {
     val primaryHex = (primaryColor.value as SettingValue.ColorValue).value
     val brandPrimary = runCatching { Color(android.graphics.Color.parseColor(primaryHex)) }
         .getOrDefault(PrimaryViolet)
+    val onBrandPrimary = contrastingContentColor(brandPrimary)
     val colorScheme = if (useDarkTheme) {
-        darkColorScheme(primary = brandPrimary, onPrimary = Color.White)
+        darkColorScheme(primary = brandPrimary, onPrimary = onBrandPrimary)
     } else {
         lightColorScheme(
             primary = brandPrimary,
-            onPrimary = Color.White,
+            onPrimary = onBrandPrimary,
             secondary = SecondaryTeal,
             onSecondary = OnSecondaryWhite,
             tertiary = TertiaryAmber,
@@ -132,7 +134,7 @@ fun TirhalAITheme(content: @Composable () -> Unit) {
         SideEffect {
             view.context.findActivity()?.window?.let { window ->
                 window.statusBarColor = colorScheme.primary.toArgb()
-                WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !useDarkTheme
+                WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = colorScheme.primary.luminance() > 0.5f
             }
         }
     }
