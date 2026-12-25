@@ -43,6 +43,9 @@ jobs:
           api-level: 34
           arch: x86_64
           profile: pixel_2
+          # GitHub-hosted Ubuntu runners provide KVM; avoid the action's auto mode
+          # falling back to unsupported software CPU emulation (-accel off).
+          disable-linux-hw-accel: false
           script: ./gradlew connectedDebugAndroidTest
 
       - name: Build Debug APK
