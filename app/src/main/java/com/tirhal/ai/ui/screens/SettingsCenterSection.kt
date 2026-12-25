@@ -18,6 +18,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -26,6 +27,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -126,6 +128,8 @@ fun SettingsCenterSection() {
 
     val themeMode = (themeResolution.value as SettingValue.EnumValue).value
     val primaryColorHex = (colorResolution.value as SettingValue.ColorValue).value
+    var customColorHex by remember { mutableStateOf(primaryColorHex) }
+    LaunchedEffect(primaryColorHex) { customColorHex = primaryColorHex }
     var fontScale by remember { mutableFloatStateOf((fontResolution.value as SettingValue.DecimalValue).value.toFloat()) }
     var buttonScale by remember { mutableFloatStateOf((buttonResolution.value as SettingValue.DecimalValue).value.toFloat()) }
 
@@ -204,6 +208,33 @@ fun SettingsCenterSection() {
                 }
             }
 
+            OutlinedTextField(
+                value = customColorHex,
+                onValueChange = { customColorHex = it.trim().uppercase() },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("أدخل لوناً مخصصاً بصيغة #RRGGBB") },
+                supportingText = { Text("مثال: #6A3FA0") }
+            )
+            Button(
+                onClick = {
+                    val normalized = customColorHex.trim().uppercase()
+                    val valid = Regex("#[0-9A-F]{6}").matches(normalized)
+                    if (valid) {
+                        scope.launch {
+                            repository.setDeviceOverride(
+                                PrimaryColorDefinition, PrimaryColorPolicy, deviceId,
+                                SettingValue.ColorValue(normalized)
+                            )
+                        }
+                    }
+                },
+                enabled = Regex("#[0-9A-Fa-f]{6}").matches(customColorHex.trim()),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("تطبيق اللون المخصص")
+            }
+
             Text("حجم الخط: ${"%.0f".format(fontScale * 100)}%", style = MaterialTheme.typography.titleSmall)
             Slider(
                 value = fontScale,
@@ -265,7 +296,7 @@ fun SettingsCenterSection() {
 
             Spacer(Modifier.height(2.dp))
             Text(
-                "ملاحظة: هذه المرحلة تحفظ التفضيلات وتعرض معاينتها؛ تطبيق الوضع الليلي واللون والخط على جميع شاشات التطبيق وربط سياسة المؤسسة سيجري بعد اكتمال طبقة العرض والتحقق منها.",
+                "الوضع المرئي واللون الأساسي وحجم الخط تُطبّق الآن على واجهة التطبيق كلها. حجم الأزرار ما زال ضمن المعاينة فقط، وسيحتاج إلى توحيد مكوّنات الأزرار قبل تعميمه بأمان.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
