@@ -1,0 +1,1 @@
+export const navigationItems=[{id:"home",label:"الرئيسية"},{id:"bookings",label:"الحجوزات"},{id:"clients",label:"العملاء والمسافرون"},{id:"tickets",label:"التذاكر"},{id:"followups",label:"المتابعة"},{id:"reports",label:"التقارير والتحليلات"},{id:"settings",label:"الإعدادات"}] as const;export type NavigationId=(typeof navigationItems)[number]["id"];

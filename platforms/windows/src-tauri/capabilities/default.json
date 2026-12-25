@@ -1,0 +1,1 @@
+{"$schema":"../gen/schemas/desktop-schema.json","identifier":"default","description":"صلاحيات واجهة ترحال الأساسية دون صلاحيات نظام ملفات أو أوامر إضافية","windows":["main"],"permissions":["core:default"]}

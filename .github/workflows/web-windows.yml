@@ -1,0 +1,68 @@
+name: Web and Windows Desktop
+on:
+  push:
+    branches: [feature/web-windows-foundation]
+    paths: ["platforms/**", ".github/workflows/web-windows.yml"]
+  pull_request:
+    paths: ["platforms/**", ".github/workflows/web-windows.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: web-windows-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  web:
+    name: Web typecheck, unit, e2e and production build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: platforms/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: TypeScript check
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+      - name: Browser end-to-end tests
+        run: npm run test:e2e
+      - name: Production build
+        run: npm run build
+      - name: Upload web build
+        uses: actions/upload-artifact@v4
+        with:
+          name: tarhal-web-dist
+          path: platforms/web/dist
+          if-no-files-found: error
+          retention-days: 14
+  windows:
+    name: Windows desktop installer
+    runs-on: windows-latest
+    needs: web
+    defaults:
+      run:
+        working-directory: platforms/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build Windows installer
+        run: npm run tauri -- build --config ../windows/src-tauri/tauri.conf.json
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: tarhal-windows-installer
+          path: platforms/windows/src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+          retention-days: 14
