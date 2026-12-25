@@ -82,6 +82,24 @@ class SettingsDomainTest {
     }
 
     @Test
+    fun userOverrideIsIgnoredForAdministrativeAndGlobalScopes() {
+        val nonUserScopes = listOf(
+            SettingScope.GLOBAL,
+            SettingScope.ORGANIZATION,
+            SettingScope.BRANCH
+        )
+
+        nonUserScopes.forEach { scope ->
+            val result = SettingsResolver.resolve(
+                definition = themeDefinition.copy(scope = scope),
+                userOverride = SettingValue.EnumValue("dark")
+            )
+            assertEquals(themeDefinition.defaultValue, result.value)
+            assertEquals(SettingsValueSource.DEFINITION_DEFAULT, result.source)
+        }
+    }
+
+    @Test
     fun invalidUserOverrideIsIgnored() {
         val result = SettingsResolver.resolve(
             definition = themeDefinition,
@@ -119,6 +137,18 @@ class SettingsDomainTest {
         )
         assertTrue(SettingsValidation.validate(color, SettingValue.ColorValue("#00897B")).isValid)
         assertFalse(SettingsValidation.validate(color, SettingValue.ColorValue("purple")).isValid)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun invalidDefinitionDefaultIsRejectedAtConstruction() {
+        SettingDefinition(
+            key = "typography.font_scale",
+            scope = SettingScope.USER,
+            dataType = SettingDataType.DECIMAL,
+            defaultValue = SettingValue.DecimalValue(BigDecimal("2.0")),
+            minDecimal = BigDecimal("0.8"),
+            maxDecimal = BigDecimal("1.6")
+        )
     }
 
     @Test(expected = IllegalArgumentException::class)
