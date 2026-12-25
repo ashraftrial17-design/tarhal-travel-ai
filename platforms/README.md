@@ -12,7 +12,7 @@
 
 ## المكونات
 - platforms/web: React وTypeScript وVite، واجهة متجاوبة وPWA واختبارات Vitest وPlaywright.
-- platforms/windows/src-tauri: غلاف Tauri 2 يستخدم بناء الويب نفسه.
+- platforms/windows: مشروع Tauri مستقل يضم src-tauri ويعرض نفس بناء الويب.
 - أصول الشعار والخطوط تُعاد الاستفادة منها كبايتات أصلية دون تعديل.
 
 ## أوامر الويب
@@ -20,8 +20,9 @@
 
 ## أوامر Windows
 يتطلب Node.js LTS وRust stable وMicrosoft C++ Build Tools وWebView2.
-من platforms/web: npm install ثم npm run tauri -- dev --config ../windows/src-tauri/tauri.conf.json.
-للبناء: npm run tauri -- build --config ../windows/src-tauri/tauri.conf.json.
+من platforms/web: npm install.
+من platforms/windows: npm install ثم npm run dev أو npm run build.
+مشروع Tauri يستدعي بناء الويب تلقائياً من مجلد web.
 
 ## الأمن
 - لا أذونات Tauri لقراءة الملفات أو تشغيل أوامر النظام في الغلاف الأولي.
