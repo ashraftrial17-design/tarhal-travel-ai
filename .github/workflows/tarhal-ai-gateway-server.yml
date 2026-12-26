@@ -1,0 +1,46 @@
+name: Tarhal AI Gateway Server Checks
+
+on:
+  push:
+    branches:
+      - feature/tarhal-ai-gateway
+    paths:
+      - "supabase/**"
+      - ".github/workflows/tarhal-ai-gateway-server.yml"
+  pull_request:
+    branches:
+      - Main
+    paths:
+      - "supabase/**"
+      - ".github/workflows/tarhal-ai-gateway-server.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tarhal-ai-gateway-server-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  edge-function-checks:
+    name: Edge Function static checks and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Format check
+        run: deno fmt --check supabase/functions/tarhal-ai-gateway
+
+      - name: Type check
+        run: deno check supabase/functions/tarhal-ai-gateway/index.ts supabase/functions/tarhal-ai-gateway/index_test.ts
+
+      - name: Run security tests
+        run: deno test --allow-env supabase/functions/tarhal-ai-gateway/index_test.ts
