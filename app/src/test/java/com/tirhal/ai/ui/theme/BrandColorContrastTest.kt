@@ -40,4 +40,24 @@ class BrandColorContrastTest {
         assertTrue(contrastingContentColor(Color(0xFFFFB300)) == Color.Black)
         assertTrue(contrastingContentColor(Color(0xFF6A3FA0)) == Color.White)
     }
+
+    @Test
+    fun primaryContainersTrackSelectedBrandAndKeepAccessibleContent() {
+        val brandColors = listOf(
+            Color(0xFF6A3FA0),
+            Color(0xFF00897B),
+            Color(0xFF1565C0),
+            Color(0xFFAD1457),
+            Color(0xFF455A64)
+        )
+
+        brandColors.forEach { brand ->
+            val lightContainer = brandPrimaryContainer(brand, darkTheme = false)
+            val darkContainer = brandPrimaryContainer(brand, darkTheme = true)
+
+            assertTrue(hasAccessibleBrandContrast(lightContainer))
+            assertTrue(hasAccessibleBrandContrast(darkContainer))
+            assertTrue(lightContainer != darkContainer)
+        }
+    }
 }
