@@ -40,7 +40,7 @@ jobs:
         run: deno fmt --check supabase/functions/tarhal-ai-gateway
 
       - name: Type check
-        run: deno check supabase/functions/tarhal-ai-gateway/index.ts supabase/functions/tarhal-ai-gateway/index_test.ts
+        run: deno check supabase/functions/tarhal-ai-gateway/index.ts supabase/functions/tarhal-ai-gateway/index_test.ts supabase/functions/tarhal-ai-gateway/policy.ts supabase/functions/tarhal-ai-gateway/policy_test.ts
 
-      - name: Run security tests
-        run: deno test --allow-env supabase/functions/tarhal-ai-gateway/index_test.ts
+      - name: Run security and policy tests
+        run: deno test --allow-env supabase/functions/tarhal-ai-gateway
