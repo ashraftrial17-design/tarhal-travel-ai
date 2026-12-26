@@ -68,6 +68,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tirhal.ai.data.local.DatabaseProvider
+import com.tirhal.ai.export.TarhalExportBranding
 import com.tirhal.ai.data.local.entity.BookingEntity
 import com.tirhal.ai.data.local.entity.ClientEntity
 import com.tirhal.ai.data.local.entity.TripEntity
@@ -144,7 +145,7 @@ fun ReportsAnalyticsScreen(
 
     // Report Export Launcher
     val exportLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("text/csv")
+        contract = ActivityResultContracts.CreateDocument("application/zip")
     ) { uri ->
         uri?.let {
             scope.launch(Dispatchers.IO) {
@@ -157,9 +158,12 @@ fun ReportsAnalyticsScreen(
                             append("${b.bookingReference},\"$clientName\",$tripCode,${b.bookingDate},${b.totalAmount},${b.paidAmount},${b.status}\n")
                         }
                     }
-                    context.contentResolver.openOutputStream(it)?.use { stream ->
-                        stream.write(csvText.toByteArray())
-                    }
+                    // CSV cannot contain a standards-compliant visible image.
+                    // Deliver a ZIP bundle containing the CSV, original logo and a verification manifest.
+                    val officialLogo = TarhalExportBranding.readOfficialLogo(context)
+                    val outputStream = context.contentResolver.openOutputStream(it)
+                        ?: error("تعذر فتح ملف التقرير للكتابة")
+                    TarhalExportBranding.writeCsvBundle(csvText, officialLogo, outputStream)
                     withContext(Dispatchers.Main) {
                         Toast.makeText(context, "تم تصدير التقرير بنجاح!", Toast.LENGTH_SHORT).show()
                     }
@@ -196,7 +200,7 @@ fun ReportsAnalyticsScreen(
                 IconButton(onClick = { refreshKey++ }) {
                     Icon(Icons.Default.Refresh, contentDescription = "تحديث البيانات", tint = MaterialTheme.colorScheme.primary)
                 }
-                IconButton(onClick = { exportLauncher.launch("tirhal_report_${System.currentTimeMillis()}.csv") }) {
+                IconButton(onClick = { exportLauncher.launch("tirhal_report_${System.currentTimeMillis()}.zip") }) {
                     Icon(Icons.Default.Download, contentDescription = "تصدير التقرير", tint = MaterialTheme.colorScheme.primary)
                 }
             }
