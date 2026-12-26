@@ -35,6 +35,27 @@ class TarhalAiSmartRouterTest {
     }
 
     @Test
+    fun explicitlyApprovedPaidProviderCanBeSelected() {
+        val paid = FakeProvider(descriptor(pricing = AiProviderPricing.PAID, providerId = "paid"))
+
+        val result = runSuspend {
+            TarhalAiSmartRouter().generate(
+                request,
+                listOf(paid),
+                AiRoutingPolicy(
+                    consent = AiProviderConsent(
+                        allowPaidProviders = true,
+                        approvedPaidProviderIds = setOf("paid")
+                    )
+                )
+            )
+        }
+
+        assertEquals("paid", result.routing.providerId)
+        assertEquals(1, paid.calls)
+    }
+
+    @Test
     fun routerFallsBackOnlyAfterRetryableFailure() {
         val primary = FakeProvider(descriptor(providerId = "primary", priority = 1)) {
             throw AiProviderFailure(AiFallbackReason.RATE_LIMITED)
@@ -127,7 +148,7 @@ class TarhalAiSmartRouterTest {
         assertTrue(error is CancellationException)
         assertFalse(secondary.calls > 0)
     }
- 
+
     @Test
     fun quotaExhaustionSelectsNextEligibleProviderAndIsReported() {
         val exhausted = FakeProvider(descriptor(providerId = "primary", priority = 1).copy(quotaAvailable = false))
@@ -144,6 +165,56 @@ class TarhalAiSmartRouterTest {
         assertEquals(AiFallbackReason.QUOTA_EXHAUSTED, result.routing.fallbackReason)
         assertEquals(0, exhausted.calls)
         assertEquals(1, available.calls)
+    }
+
+    @Test
+    fun unhealthyPrimarySelectsNextProviderAndReportsUnavailableReason() {
+        val unhealthy = FakeProvider(descriptor(providerId = "primary", priority = 1).copy(healthy = false))
+        val available = FakeProvider(descriptor(providerId = "secondary", priority = 2)) {
+            AiProviderResponse("تم التحويل")
+        }
+
+        val result = runSuspend {
+            TarhalAiSmartRouter().generate(request, listOf(unhealthy, available), AiRoutingPolicy())
+        }
+
+        assertEquals("secondary", result.routing.providerId)
+        assertTrue(result.routing.usedFallback)
+        assertEquals(AiFallbackReason.PROVIDER_UNAVAILABLE, result.routing.fallbackReason)
+        assertEquals(0, unhealthy.calls)
+        assertEquals(1, available.calls)
+    }
+
+    @Test
+    fun externalProvidersAreExcludedWhenPolicyDisallowsThem() {
+        val external = FakeProvider(descriptor(providerId = "external"))
+        val error = runCatching {
+            runSuspend {
+                TarhalAiSmartRouter().generate(
+                    request,
+                    listOf(external),
+                    AiRoutingPolicy(allowExternalProviders = false)
+                )
+            }
+        }.exceptionOrNull()
+
+        assertTrue(error is AiGatewayException.NoEligibleProvider)
+        assertEquals(0, external.calls)
+    }
+
+    @Test
+    fun sensitiveRequestCanUseExplicitlyApprovedLocalProvider() {
+        val local = FakeProvider(
+            descriptor(providerId = "local", pricing = AiProviderPricing.LOCAL).copy(acceptsSensitiveData = true)
+        )
+        val sensitiveRequest = request.copy(containsSensitiveData = true, sensitiveDataRedacted = false)
+
+        val result = runSuspend {
+            TarhalAiSmartRouter().generate(sensitiveRequest, listOf(local), AiRoutingPolicy())
+        }
+
+        assertEquals("local", result.routing.providerId)
+        assertEquals(1, local.calls)
     }
 
     private fun descriptor(
