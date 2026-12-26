@@ -233,6 +233,14 @@ export function createHandler(deps: Dependencies) {
       }
     }
 
+    let user: AuthenticatedUser | null;
+    try {
+      user = await withTimeout(deps.authenticate(request), AUTH_TIMEOUT_MS);
+    } catch {
+      return json({ error: "AUTH_SERVICE_UNAVAILABLE" }, 503, origin);
+    }
+    if (!user) return json({ error: "UNAUTHORIZED" }, 401, origin);
+
     let bodyRead: Awaited<ReturnType<typeof readBodyLimited>>;
     try {
       bodyRead = await withTimeout(
@@ -257,14 +265,6 @@ export function createHandler(deps: Dependencies) {
     }
     const input = parseInput(parsed);
     if (!input) return json({ error: "INVALID_REQUEST" }, 400, origin);
-
-    let user: AuthenticatedUser | null;
-    try {
-      user = await withTimeout(deps.authenticate(request), AUTH_TIMEOUT_MS);
-    } catch {
-      return json({ error: "AUTH_SERVICE_UNAVAILABLE" }, 503, origin);
-    }
-    if (!user) return json({ error: "UNAUTHORIZED" }, 401, origin);
 
     // IDs select a context only; the trusted authorization dependency must verify membership and branch scope.
     // Authorization failures must deny execution, including dependency errors.

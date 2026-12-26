@@ -34,11 +34,13 @@ Gemini API, Groq, OpenRouter and self-hosted Ollama/LocalAI may be evaluated ind
 Track provider/model, task category, timestamp, latency, token/usage counts when returned, quota/rate-limit observations, outcome, fallback reason and estimated cost. Do not store raw prompts, completions, passport data, or secrets in telemetry by default. Apply retention and access controls to operational records.
 
 ## Phase 1–2 implementation status (Android foundation)
-- Added a transport-neutral gateway request/result contract and explicit sensitive-data classification.
+- Added a transport-neutral gateway request/result contract with required organization/branch context selectors. The selectors are identifiers only; they do not prove membership or permission.
+- Added UUID validation for organization and branch selectors at the server boundary and pass the validated context to the authorization dependency. The production dependency still denies all requests until the approved membership schema and server-side lookup are available.
+- Added early declared-body-size validation before authentication, streamed-body limits, and bounded timeouts for body reading, authentication, authorization and execution.
 - Added an in-process smart router with task-capability filtering, provider priority, enabled/health/quota checks, explicit paid-provider ID consent, and bounded attempts.
 - Retry/failover is limited to typed retryable provider failures (rate limit, temporary unavailability, timeout, transient server error). Cancellation is propagated and unknown/non-retryable failures are not retried.
-- Sensitive requests are eligible for local providers explicitly marked to accept sensitive data, or external providers only after the caller marks the sensitive context as redacted. These client flags are advisory only; the trusted server must independently classify and redact data before any external transmission.
-- Added unit tests for paid-provider consent, retryable and non-retryable failures, sensitive-data blocking, quota exhaustion, attempt bounds and coroutine cancellation.
+- The Android router deliberately does not use caller-supplied sensitivity flags as a security gate. Those flags are untrusted UI hints and cannot authorize, certify redaction, or block external processing. Mandatory classification, redaction and provider eligibility belong to the trusted server and remain fail-closed/not implemented.
+- Added unit tests for paid-provider consent, retryable and non-retryable failures, client/server security-boundary separation, quota exhaustion, attempt bounds and coroutine cancellation.
 - The current provider descriptors and quota/health flags are in-memory inputs supplied by the caller, not live provider telemetry, durable quota accounting, or a server-side registry. The Android router validates that an idempotency key is present but does not persist/deduplicate requests; durable idempotency enforcement belongs in the trusted server gateway.
 
 ## Client contract

@@ -12,14 +12,15 @@ Canonical security and completion contract:
 - POST-only Edge Function handler with OPTIONS handling and exact-origin CORS allowlisting.
 - Supabase Auth token verification using the caller's Bearer token and publishable/legacy anon key; no service-role key in the function.
 - Request field allowlist, body/prompt limits, task allowlist and idempotency-key syntax validation.
-- Rejection of client-supplied provider, organization, branch and role fields.
+- Required organization/branch context selectors with UUID-shape validation; these are selectors only, not authorization evidence. Provider and role fields remain rejected.
+- Declared Content-Length validation before Auth, streamed body-size enforcement, and bounded timeouts for body reading, authentication, authorization and execution.
 - no-store/security headers and generic safe errors.
 - Fail-closed handling when authentication or authorization dependencies fail.
 - Deno format, type and security tests in GitHub Actions.
 - Android gateway contracts, smart routing abstractions and unit tests.
 
 ## Explicitly not implemented
-- Organization/branch membership authorization: current authorization dependency denies execution.
+- Organization/branch membership authorization: context selectors reach the authorization dependency, but the current production dependency still denies execution until the approved membership schema and server-side membership/branch lookup exist.
 - Durable idempotency storage and atomic budget reservation.
 - Server-side sensitive-data and attachment classification/redaction adequate for external AI.
 - Provider adapters, provider secrets, real quota polling or provider-side idempotency.

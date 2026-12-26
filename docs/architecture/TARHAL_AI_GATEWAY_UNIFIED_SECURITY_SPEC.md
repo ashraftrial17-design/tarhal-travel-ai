@@ -141,11 +141,12 @@ Responses remain `no-store`, generic and free of internal policy, membership, pr
 
 At the baseline commit named above:
 
-Implemented and CI-verified:
-- Android-side transport-neutral gateway contracts and in-process smart routing abstractions/tests.
-- Server Edge Function scaffold with method/origin/body/schema restrictions, Auth verification, generic safe errors, no-store headers and fail-closed authorization.
-- Deno formatting, type checks and security tests.
-- Android gateway unit tests and Debug APK build.
+Implemented and CI-verified at the latest source-only checkpoint:
+- Android-side transport-neutral gateway contract now requires organization and branch context selectors; in-process smart routing remains a client preference layer only.
+- Android router ignores caller-supplied sensitivity flags as security decisions. It does not classify, redact or authorize external processing; those mandatory checks belong to the trusted server.
+- Server Edge Function validates organization/branch selector UUID shape and passes them to the authorization dependency. The current production dependency still denies execution; membership and branch access are not yet resolved.
+- Declared Content-Length is validated before Auth, streamed body limits remain enforced, and body/auth/authorization/execution operations have bounded timeouts.
+- Deno formatting, type checks and security tests pass for the latest server source checkpoint. Android unit tests and APK build must be confirmed against the latest commit before claiming completion.
 
 Not implemented:
 - Real organization/branch membership authorization; the current authorization dependency denies execution.
