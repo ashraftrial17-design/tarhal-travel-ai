@@ -181,6 +181,33 @@ Deno.test("allows only POST and OPTIONS methods", async () => {
   }
 });
 
+Deno.test("requires JSON content type for POST requests", async () => {
+  const handler = makeHandler();
+  const response = await handler(
+    new Request("https://edge.test", {
+      method: "POST",
+      body: JSON.stringify(validBody),
+    }),
+  );
+  if (response.status !== 415) {
+    throw new Error(`Expected 415, received ${response.status}`);
+  }
+});
+
+Deno.test("rejects malformed UTF-8 request bodies", async () => {
+  const handler = makeHandler();
+  const response = await handler(
+    new Request("https://edge.test", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: new Uint8Array([0xff, 0xfe]),
+    }),
+  );
+  if (response.status !== 400) {
+    throw new Error(`Expected 400, received ${response.status}`);
+  }
+});
+
 Deno.test("returns no-store headers and never invokes a provider in the default foundation", async () => {
   const handler = makeHandler({
     authorize: async () => true,
