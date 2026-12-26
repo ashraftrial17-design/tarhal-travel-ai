@@ -196,6 +196,10 @@ fun SettingsScreen() {
         }
 
         item {
+            SettingsCenterSection()
+        }
+
+        item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
