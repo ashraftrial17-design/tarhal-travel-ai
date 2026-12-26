@@ -30,7 +30,7 @@ class TarhalAiSmartRouterTest {
             }
         }.exceptionOrNull()
 
-        assertTrue(error is AiGatewayException.NoEligibleProvider)
+        assertTrue(error is AiGatewayException.ConsentRequired)
         assertEquals(0, paid.calls)
     }
 
@@ -126,6 +126,24 @@ class TarhalAiSmartRouterTest {
 
         assertTrue(error is CancellationException)
         assertFalse(secondary.calls > 0)
+    }
+ 
+    @Test
+    fun quotaExhaustionSelectsNextEligibleProviderAndIsReported() {
+        val exhausted = FakeProvider(descriptor(providerId = "primary", priority = 1).copy(quotaAvailable = false))
+        val available = FakeProvider(descriptor(providerId = "secondary", priority = 2)) {
+            AiProviderResponse("تم التحويل")
+        }
+
+        val result = runSuspend {
+            TarhalAiSmartRouter().generate(request, listOf(exhausted, available), AiRoutingPolicy())
+        }
+
+        assertEquals("secondary", result.routing.providerId)
+        assertTrue(result.routing.usedFallback)
+        assertEquals(AiFallbackReason.QUOTA_EXHAUSTED, result.routing.fallbackReason)
+        assertEquals(0, exhausted.calls)
+        assertEquals(1, available.calls)
     }
 
     private fun descriptor(
