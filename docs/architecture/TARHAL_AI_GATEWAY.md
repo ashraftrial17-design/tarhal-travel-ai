@@ -37,7 +37,7 @@ Track provider/model, task category, timestamp, latency, token/usage counts when
 - Added a transport-neutral gateway request/result contract and explicit sensitive-data classification.
 - Added an in-process smart router with task-capability filtering, provider priority, enabled/health/quota checks, explicit paid-provider ID consent, and bounded attempts.
 - Retry/failover is limited to typed retryable provider failures (rate limit, temporary unavailability, timeout, transient server error). Cancellation is propagated and unknown/non-retryable failures are not retried.
-- Sensitive requests are eligible for local providers explicitly marked to accept sensitive data, or external providers only after the caller marks the sensitive context as redacted.
+- Sensitive requests are eligible for local providers explicitly marked to accept sensitive data, or external providers only after the caller marks the sensitive context as redacted. These client flags are advisory only; the trusted server must independently classify and redact data before any external transmission.
 - Added unit tests for paid-provider consent, retryable and non-retryable failures, sensitive-data blocking, quota exhaustion, attempt bounds and coroutine cancellation.
 - The current provider descriptors and quota/health flags are in-memory inputs supplied by the caller, not live provider telemetry, durable quota accounting, or a server-side registry. The Android router validates that an idempotency key is present but does not persist/deduplicate requests; durable idempotency enforcement belongs in the trusted server gateway.
 
