@@ -1,0 +1,187 @@
+type AiTask =
+  | "GENERAL_CHAT"
+  | "DATA_ANALYSIS"
+  | "MARKETING_COPY"
+  | "DOCUMENT_SUMMARY";
+
+type GatewayInput = {
+  task: AiTask;
+  prompt: string;
+  idempotencyKey: string;
+  conversationId?: string;
+};
+
+type AuthenticatedUser = { id: string };
+
+type Dependencies = {
+  authenticate: (request: Request) => Promise<AuthenticatedUser | null>;
+  authorize: (user: AuthenticatedUser, input: GatewayInput) => Promise<boolean>;
+  execute: (user: AuthenticatedUser, input: GatewayInput) => Promise<never>;
+  allowedOrigins: Set<string>;
+};
+
+const TASKS = new Set<AiTask>([
+  "GENERAL_CHAT",
+  "DATA_ANALYSIS",
+  "MARKETING_COPY",
+  "DOCUMENT_SUMMARY",
+]);
+const MAX_BODY_BYTES = 32 * 1024;
+const MAX_PROMPT_CHARS = 12_000;
+const IDEMPOTENCY_PATTERN = /^[A-Za-z0-9._:-]{8,128}$/;
+
+function json(body: Record<string, unknown>, status: number, origin?: string): Response {
+  const headers = new Headers({
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "no-store",
+    "x-content-type-options": "nosniff",
+    "vary": "Origin",
+  });
+  if (origin) {
+    headers.set("access-control-allow-origin", origin);
+    headers.set("access-control-allow-headers", "authorization, apikey, content-type, x-client-info");
+    headers.set("access-control-allow-methods", "POST, OPTIONS");
+    headers.set("access-control-max-age", "600");
+  }
+  return new Response(JSON.stringify(body), { status, headers });
+}
+
+function parseInput(value: unknown): GatewayInput | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const body = value as Record<string, unknown>;
+  const allowedKeys = new Set(["task", "prompt", "idempotencyKey", "conversationId"]);
+  if (Object.keys(body).some((key) => !allowedKeys.has(key))) return null;
+  if (typeof body.task !== "string" || !TASKS.has(body.task as AiTask)) return null;
+  if (typeof body.prompt !== "string" || body.prompt.trim().length === 0 ||
+      body.prompt.length > MAX_PROMPT_CHARS) return null;
+  if (typeof body.idempotencyKey !== "string" ||
+      !IDEMPOTENCY_PATTERN.test(body.idempotencyKey)) return null;
+  if (body.conversationId !== undefined &&
+      (typeof body.conversationId !== "string" || body.conversationId.length > 128)) return null;
+
+  return {
+    task: body.task as AiTask,
+    prompt: body.prompt,
+    idempotencyKey: body.idempotencyKey,
+    ...(typeof body.conversationId === "string" ? { conversationId: body.conversationId } : {}),
+  };
+}
+
+export function createHandler(deps: Dependencies) {
+  return async (request: Request): Promise<Response> => {
+    const origin = request.headers.get("origin") ?? undefined;
+    if (origin && !deps.allowedOrigins.has(origin)) {
+      return json({ error: "ORIGIN_NOT_ALLOWED" }, 403);
+    }
+
+    if (request.method === "OPTIONS") {
+      return origin
+        ? json({ ok: true }, 204, origin)
+        : json({ error: "ORIGIN_REQUIRED" }, 400);
+    }
+    if (request.method !== "POST") {
+      return json({ error: "METHOD_NOT_ALLOWED" }, 405, origin);
+    }
+
+    const user = await deps.authenticate(request);
+    if (!user) return json({ error: "UNAUTHORIZED" }, 401, origin);
+
+    const declaredLength = Number(request.headers.get("content-length") ?? "0");
+    if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) {
+      return json({ error: "PAYLOAD_TOO_LARGE" }, 413, origin);
+    }
+
+    let rawBody: string;
+    try {
+      rawBody = await request.text();
+    } catch {
+      return json({ error: "INVALID_BODY" }, 400, origin);
+    }
+    if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) {
+      return json({ error: "PAYLOAD_TOO_LARGE" }, 413, origin);
+    }
+
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(rawBody);
+    } catch {
+      return json({ error: "INVALID_JSON" }, 400, origin);
+    }
+    const input = parseInput(parsed);
+    if (!input) return json({ error: "INVALID_REQUEST" }, 400, origin);
+
+    // Fail closed until organization/branch membership and role checks are wired
+    // to the approved authorization model. Never trust org/branch/role claims
+    // supplied in the request body or editable user metadata.
+    if (!await deps.authorize(user, input)) {
+      return json({ error: "GATEWAY_POLICY_NOT_CONFIGURED" }, 503, origin);
+    }
+
+    try {
+      return await deps.execute(user, input);
+    } catch {
+      // Do not leak provider errors, prompt contents, tokens, or stack traces.
+      return json({ error: "GATEWAY_TEMPORARILY_UNAVAILABLE" }, 503, origin);
+    }
+  };
+}
+
+async function authenticateWithSupabase(request: Request): Promise<AuthenticatedUser | null> {
+  const authorization = request.headers.get("authorization");
+  const match = authorization?.match(/^Bearer\s+(.+)$/i);
+  if (!match) return null;
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const publishableKeys = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
+  const legacyAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  let publishableKey = legacyAnonKey;
+
+  if (publishableKeys) {
+    try {
+      const keys = JSON.parse(publishableKeys) as Record<string, string>;
+      publishableKey = keys.default;
+    } catch {
+      return null;
+    }
+  }
+  if (!supabaseUrl || !publishableKey) return null;
+
+  try {
+    const response = await fetch(new URL("/auth/v1/user", supabaseUrl), {
+      method: "GET",
+      headers: {
+        apikey: publishableKey,
+        authorization: `Bearer ${match[1]}`,
+      },
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (!response.ok) return null;
+    const user = await response.json() as { id?: unknown };
+    return typeof user.id === "string" ? { id: user.id } : null;
+  } catch {
+    return null;
+  }
+}
+
+const allowedOrigins = new Set(
+  (Deno.env.get("TARHAL_AI_ALLOWED_ORIGINS") ?? "")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean),
+);
+
+if (import.meta.main) {
+  Deno.serve(createHandler({
+    authenticate: authenticateWithSupabase,
+    // Organization/branch role resolution is intentionally deny-by-default.
+    // It will be connected after the approved membership schema is available.
+    authorize: async () => false,
+    // No provider adapter is enabled in this foundation. This prevents
+    // accidental external processing or unexpected paid usage.
+    execute: async () => new Response(
+      JSON.stringify({ error: "NO_PROVIDER_ENABLED" }),
+      { status: 503, headers: { "content-type": "application/json", "cache-control": "no-store" } },
+    ),
+    allowedOrigins,
+  }));
+}
