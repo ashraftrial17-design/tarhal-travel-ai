@@ -106,7 +106,14 @@ async function readBodyLimited(
     bytes.set(chunk, offset);
     offset += chunk.byteLength;
   }
-  return { kind: "ok", text: new TextDecoder().decode(bytes) };
+  try {
+    return {
+      kind: "ok",
+      text: new TextDecoder("utf-8", { fatal: true }).decode(bytes),
+    };
+  } catch {
+    return { kind: "invalid" };
+  }
 }
 
 function parseInput(value: unknown): GatewayInput | null {
@@ -166,6 +173,11 @@ export function createHandler(deps: Dependencies) {
     }
     if (request.method !== "POST") {
       return json({ error: "METHOD_NOT_ALLOWED" }, 405, origin);
+    }
+    const contentType = request.headers.get("content-type") ?? "";
+    const mediaType = contentType.split(";", 1)[0].trim().toLowerCase();
+    if (mediaType !== "application/json") {
+      return json({ error: "UNSUPPORTED_MEDIA_TYPE" }, 415, origin);
     }
 
     let user: AuthenticatedUser | null;
