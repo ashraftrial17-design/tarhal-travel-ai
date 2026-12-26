@@ -2,11 +2,7 @@ package com.tirhal.ai.ai.gateway
 
 import kotlin.coroutines.cancellation.CancellationException
 
-enum class AiProviderPricing {
-    FREE,
-    PAID,
-    LOCAL
-}
+enum class AiProviderPricing { FREE, PAID, LOCAL }
 
 data class AiProviderDescriptor(
     val providerId: String,
@@ -41,10 +37,7 @@ interface AiProviderAdapter {
     suspend fun generate(request: AiGatewayRequest): AiProviderResponse
 }
 
-data class AiProviderResponse(
-    val text: String,
-    val usage: AiUsage? = null
-)
+data class AiProviderResponse(val text: String, val usage: AiUsage? = null)
 
 interface AiGatewayObserver {
     fun onProviderAttempt(providerId: String, attempt: Int) = Unit
@@ -94,20 +87,12 @@ class TarhalAiSmartRouter(
         val firstAvailableIndex = policyCandidates.indexOfFirst {
             it.descriptor.healthy && it.descriptor.quotaAvailable
         }
-        if (firstAvailableIndex < 0) {
-            throw AiGatewayException.TemporarilyUnavailable()
-        }
+        if (firstAvailableIndex < 0) throw AiGatewayException.TemporarilyUnavailable()
 
-        // Report providers skipped ahead of the first usable candidate. Without
-        // this, a skipped unhealthy/quota-exhausted provider could be invisible
-        // and the successful fallback would incorrectly have a null reason.
         val skippedBeforeFirstAvailable = policyCandidates.take(firstAvailableIndex)
         val initialFallbackReason = skippedBeforeFirstAvailable.firstOrNull()?.let {
-            if (!it.descriptor.healthy) {
-                AiFallbackReason.PROVIDER_UNAVAILABLE
-            } else {
-                AiFallbackReason.QUOTA_EXHAUSTED
-            }
+            if (!it.descriptor.healthy) AiFallbackReason.PROVIDER_UNAVAILABLE
+            else AiFallbackReason.QUOTA_EXHAUSTED
         }
         skippedBeforeFirstAvailable.forEach { skipped ->
             val reason = if (!skipped.descriptor.healthy) {
@@ -115,7 +100,7 @@ class TarhalAiSmartRouter(
             } else {
                 AiFallbackReason.QUOTA_EXHAUSTED
             }
-            observer.onFallback(skipped.descriptor.providerId, reason)
+            safelyObserve { observer.onFallback(skipped.descriptor.providerId, reason) }
         }
 
         val candidates = policyCandidates
@@ -125,7 +110,7 @@ class TarhalAiSmartRouter(
 
         var lastRetryReason: AiFallbackReason? = initialFallbackReason
         candidates.forEachIndexed { index, adapter ->
-            observer.onProviderAttempt(adapter.descriptor.providerId, index + 1)
+            safelyObserve { observer.onProviderAttempt(adapter.descriptor.providerId, index + 1) }
             try {
                 val response = adapter.generate(request)
                 val usedFallback = skippedBeforeFirstAvailable.isNotEmpty() || index > 0
@@ -145,7 +130,7 @@ class TarhalAiSmartRouter(
                 val reason = failure.retryableReason ?: throw AiGatewayException.ProviderRejected()
                 lastRetryReason = reason
                 if (index < candidates.lastIndex) {
-                    observer.onFallback(adapter.descriptor.providerId, reason)
+                    safelyObserve { observer.onFallback(adapter.descriptor.providerId, reason) }
                 }
             } catch (_: Exception) {
                 // Unknown failures are not retried: avoid masking programming or policy errors.
@@ -153,6 +138,15 @@ class TarhalAiSmartRouter(
             }
         }
         throw AiGatewayException.TemporarilyUnavailable()
+    }
+
+    private fun safelyObserve(event: () -> Unit) {
+        // Telemetry must never break provider execution or change routing decisions.
+        try {
+            event()
+        } catch (_: Exception) {
+            // Deliberately ignore observer failures; production telemetry has its own health path.
+        }
     }
 
     private fun isPolicyEligible(
