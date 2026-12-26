@@ -106,7 +106,9 @@ Deno.test("fails closed when authorization dependency throws", async () => {
     throw new Error(`Expected 503, received ${response.status}`);
   }
   if (executed) {
-    throw new Error("Provider execution must not run after authorization failure");
+    throw new Error(
+      "Provider execution must not run after authorization failure",
+    );
   }
   if (body.includes("private authorization backend detail")) {
     throw new Error("Authorization internals must not be exposed");
