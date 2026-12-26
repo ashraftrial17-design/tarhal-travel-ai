@@ -56,6 +56,26 @@ function json(
   });
 }
 
+function secureResponse(response: Response, origin?: string): Response {
+  const headers = new Headers(response.headers);
+  headers.set("cache-control", "no-store");
+  headers.set("x-content-type-options", "nosniff");
+  headers.set("vary", "Origin");
+  if (origin) {
+    headers.set("access-control-allow-origin", origin);
+    headers.set(
+      "access-control-allow-headers",
+      "authorization, apikey, content-type, x-client-info",
+    );
+    headers.set("access-control-allow-methods", "POST, OPTIONS");
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
 async function readBodyLimited(
   request: Request,
   maxBytes: number,
@@ -181,7 +201,7 @@ export function createHandler(deps: Dependencies) {
     }
 
     try {
-      return await deps.execute(user, input);
+      return secureResponse(await deps.execute(user, input), origin);
     } catch {
       // Do not leak provider errors, prompt contents, tokens, or stack traces.
       return json({ error: "GATEWAY_TEMPORARILY_UNAVAILABLE" }, 503, origin);
