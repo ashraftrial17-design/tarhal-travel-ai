@@ -28,6 +28,7 @@ import com.tirhal.ai.data.settings.data.DefaultSettingsRepository
 import com.tirhal.ai.data.settings.domain.SettingValue
 import com.tirhal.ai.data.settings.domain.SettingsPolicy
 import com.tirhal.ai.data.settings.domain.SettingsRepository
+import com.tirhal.ai.ui.theme.brandPrimaryContainer
 
 private fun Context.findActivity(): Activity? {
     var current: Context? = this
@@ -104,12 +105,21 @@ fun TirhalAITheme(content: @Composable () -> Unit) {
     val brandPrimary = runCatching { Color(android.graphics.Color.parseColor(primaryHex)) }
         .getOrDefault(PrimaryViolet)
     val onBrandPrimary = contrastingContentColor(brandPrimary)
+    val primaryContainer = brandPrimaryContainer(brandPrimary, darkTheme = useDarkTheme)
+    val onPrimaryContainer = contrastingContentColor(primaryContainer)
     val colorScheme = if (useDarkTheme) {
-        darkColorScheme(primary = brandPrimary, onPrimary = onBrandPrimary)
+        darkColorScheme(
+            primary = brandPrimary,
+            onPrimary = onBrandPrimary,
+            primaryContainer = primaryContainer,
+            onPrimaryContainer = onPrimaryContainer
+        )
     } else {
         lightColorScheme(
             primary = brandPrimary,
             onPrimary = onBrandPrimary,
+            primaryContainer = primaryContainer,
+            onPrimaryContainer = onPrimaryContainer,
             secondary = SecondaryTeal,
             onSecondary = OnSecondaryWhite,
             tertiary = TertiaryAmber,
