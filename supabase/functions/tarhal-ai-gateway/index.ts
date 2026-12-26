@@ -16,7 +16,7 @@ type AuthenticatedUser = { id: string };
 type Dependencies = {
   authenticate: (request: Request) => Promise<AuthenticatedUser | null>;
   authorize: (user: AuthenticatedUser, input: GatewayInput) => Promise<boolean>;
-  execute: (user: AuthenticatedUser, input: GatewayInput) => Promise<never>;
+  execute: (user: AuthenticatedUser, input: GatewayInput) => Promise<Response>;
   allowedOrigins: Set<string>;
 };
 
@@ -43,7 +43,7 @@ function json(body: Record<string, unknown>, status: number, origin?: string): R
     headers.set("access-control-allow-methods", "POST, OPTIONS");
     headers.set("access-control-max-age", "600");
   }
-  return new Response(JSON.stringify(body), { status, headers });
+  return new Response(status === 204 ? null : JSON.stringify(body), { status, headers });
 }
 
 function parseInput(value: unknown): GatewayInput | null {
