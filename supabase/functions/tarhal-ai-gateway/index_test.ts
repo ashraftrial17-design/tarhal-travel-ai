@@ -238,7 +238,9 @@ Deno.test("rejects invalid JSON and oversized prompts before authorization", asy
     new Request("https://edge.test", { method: "POST", body: "{" }),
   );
   if (invalidJson.status !== 400) {
-    throw new Error(`Expected invalid JSON 400, received ${invalidJson.status}`);
+    throw new Error(
+      `Expected invalid JSON 400, received ${invalidJson.status}`,
+    );
   }
 
   const oversizedPrompt = await handler(
