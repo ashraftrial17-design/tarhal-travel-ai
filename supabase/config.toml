@@ -1,0 +1,4 @@
+project_id = "gyplyxkxhplezivwpoxi"
+
+[functions.tarhal-ai-gateway]
+verify_jwt = true
