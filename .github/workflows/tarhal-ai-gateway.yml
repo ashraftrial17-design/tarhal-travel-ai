@@ -1,0 +1,51 @@
+name: Tarhal AI Gateway Foundation
+
+on:
+  push:
+    branches:
+      - feature/tarhal-ai-gateway
+  pull_request:
+    branches:
+      - Main
+    paths:
+      - "app/src/main/java/com/tirhal/ai/ai/gateway/**"
+      - "app/src/test/java/com/tirhal/ai/ai/gateway/**"
+      - "app/build.gradle.kts"
+      - "build.gradle.kts"
+      - "gradle/**"
+      - ".github/workflows/tarhal-ai-gateway.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tarhal-ai-gateway-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gateway-unit-tests:
+    name: Gateway unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
+
+      - name: Run unit tests
+        run: ./gradlew --no-daemon test
+
+      - name: Build debug APK
+        run: ./gradlew --no-daemon assembleDebug
