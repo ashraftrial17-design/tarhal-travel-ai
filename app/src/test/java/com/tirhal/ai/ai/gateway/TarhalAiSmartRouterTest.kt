@@ -217,6 +217,132 @@ class TarhalAiSmartRouterTest {
         assertEquals(1, local.calls)
     }
 
+    @Test
+    fun disabledProviderIsNeverCalled() {
+        val disabled = FakeProvider(descriptor(providerId = "disabled").copy(enabled = false))
+        val error = runCatching {
+            runSuspend { TarhalAiSmartRouter().generate(request, listOf(disabled), AiRoutingPolicy()) }
+        }.exceptionOrNull()
+
+        assertTrue(error is AiGatewayException.NoEligibleProvider)
+        assertEquals(0, disabled.calls)
+    }
+
+    @Test
+    fun providerWithoutRequestedTaskIsNeverCalled() {
+        val analysisOnly = FakeProvider(
+            descriptor(providerId = "analysis").copy(supportedTasks = setOf(AiTask.DATA_ANALYSIS))
+        )
+        val error = runCatching {
+            runSuspend { TarhalAiSmartRouter().generate(request, listOf(analysisOnly), AiRoutingPolicy()) }
+        }.exceptionOrNull()
+
+        assertTrue(error is AiGatewayException.NoEligibleProvider)
+        assertEquals(0, analysisOnly.calls)
+    }
+
+    @Test
+    fun invalidRequestIsRejectedBeforeCallingAnyProvider() {
+        val provider = FakeProvider(descriptor())
+        val invalid = request.copy(prompt = "   ")
+
+        val error = runCatching {
+            runSuspend { TarhalAiSmartRouter().generate(invalid, listOf(provider), AiRoutingPolicy()) }
+        }.exceptionOrNull()
+
+        assertTrue(error is AiGatewayException.InvalidRequest)
+        assertEquals(0, provider.calls)
+    }
+
+    @Test
+    fun observerReceivesAttemptAndFallbackEvents() {
+        val observer = RecordingObserver()
+        val exhausted = FakeProvider(descriptor(providerId = "primary").copy(quotaAvailable = false))
+        val available = FakeProvider(descriptor(providerId = "secondary", priority = 2))
+
+        runSuspend {
+            TarhalAiSmartRouter(observer).generate(request, listOf(exhausted, available), AiRoutingPolicy())
+        }
+
+        assertEquals(listOf("primary:QUOTA_EXHAUSTED"), observer.fallbacks)
+        assertEquals(listOf("secondary:1"), observer.attempts)
+    }
+
+    @Test
+    fun providerPriorityIsDeterministicRegardlessOfInputOrder() {
+        val lowerPriority = FakeProvider(descriptor(providerId = "later", priority = 20))
+        val higherPriority = FakeProvider(descriptor(providerId = "first", priority = 1))
+
+        val result = runSuspend {
+            TarhalAiSmartRouter().generate(
+                request,
+                listOf(lowerPriority, higherPriority),
+                AiRoutingPolicy()
+            )
+        }
+
+        assertEquals("first", result.routing.providerId)
+        assertEquals(1, higherPriority.calls)
+        assertEquals(0, lowerPriority.calls)
+    }
+
+    @Test
+    fun unknownProviderExceptionDoesNotTriggerFallback() {
+        val broken = FakeProvider(descriptor(providerId = "broken")) {
+            throw IllegalStateException("internal failure")
+        }
+        val secondary = FakeProvider(descriptor(providerId = "secondary", priority = 2))
+
+        val error = runCatching {
+            runSuspend {
+                TarhalAiSmartRouter().generate(
+                    request,
+                    listOf(broken, secondary),
+                    AiRoutingPolicy(maxAttempts = 2)
+                )
+            }
+        }.exceptionOrNull()
+
+        assertTrue(error is AiGatewayException.TemporarilyUnavailable)
+        assertEquals(1, broken.calls)
+        assertEquals(0, secondary.calls)
+    }
+
+    @Test
+    fun noHealthyOrQuotaAvailableProviderReturnsUnavailableWithoutCalls() {
+        val unhealthy = FakeProvider(descriptor(providerId = "unhealthy").copy(healthy = false))
+        val exhausted = FakeProvider(
+            descriptor(providerId = "exhausted", priority = 2).copy(quotaAvailable = false)
+        )
+
+        val error = runCatching {
+            runSuspend {
+                TarhalAiSmartRouter().generate(
+                    request,
+                    listOf(unhealthy, exhausted),
+                    AiRoutingPolicy()
+                )
+            }
+        }.exceptionOrNull()
+
+        assertTrue(error is AiGatewayException.TemporarilyUnavailable)
+        assertEquals(0, unhealthy.calls)
+        assertEquals(0, exhausted.calls)
+    }
+
+    private class RecordingObserver : AiGatewayObserver {
+        val attempts = mutableListOf<String>()
+        val fallbacks = mutableListOf<String>()
+
+        override fun onProviderAttempt(providerId: String, attempt: Int) {
+            attempts += "$providerId:$attempt"
+        }
+
+        override fun onFallback(providerId: String, reason: AiFallbackReason) {
+            fallbacks += "$providerId:$reason"
+        }
+    }
+
     private fun descriptor(
         providerId: String = "test",
         priority: Int = 1,
