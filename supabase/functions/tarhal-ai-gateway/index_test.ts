@@ -200,3 +200,106 @@ Deno.test("returns no-store headers and never invokes a provider in the default 
     throw new Error(`Expected 503, received ${response.status}`);
   }
 });
+
+
+Deno.test("rejects oversized declared and streamed request bodies", async () => {
+  const handler = makeHandler();
+  const declared = await handler(
+    new Request("https://edge.test", {
+      method: "POST",
+      headers: { "content-length": "40000" },
+      body: "{}",
+    }),
+  );
+  if (declared.status !== 413) {
+    throw new Error(`Expected declared body 413, received ${declared.status}`);
+  }
+
+  const streamed = await handler(
+    new Request("https://edge.test", {
+      method: "POST",
+      body: "x".repeat(33 * 1024),
+    }),
+  );
+  if (streamed.status !== 413) {
+    throw new Error(`Expected streamed body 413, received ${streamed.status}`);
+  }
+});
+
+Deno.test("rejects invalid JSON and oversized prompts before authorization", async () => {
+  let authorized = false;
+  const handler = makeHandler({
+    authorize: async () => {
+      authorized = true;
+      return true;
+    },
+  });
+  const invalidJson = await handler(
+    new Request("https://edge.test", { method: "POST", body: "{" }),
+  );
+  if (invalidJson.status !== 400) {
+    throw new Error(`Expected invalid JSON 400, received ${invalidJson.status}`);
+  }
+
+  const oversizedPrompt = await handler(
+    new Request("https://edge.test", {
+      method: "POST",
+      body: JSON.stringify({
+        ...validBody,
+        prompt: "x".repeat(12_001),
+      }),
+    }),
+  );
+  if (oversizedPrompt.status !== 400 || authorized) {
+    throw new Error("Invalid input must be rejected before authorization");
+  }
+});
+
+Deno.test("answers preflight only for an allowed origin", async () => {
+  const handler = makeHandler();
+  const response = await handler(
+    new Request("https://edge.test", {
+      method: "OPTIONS",
+      headers: { origin: "https://app.example.test" },
+    }),
+  );
+  if (response.status !== 204) {
+    throw new Error(`Expected 204, received ${response.status}`);
+  }
+  if (
+    response.headers.get("access-control-allow-origin") !==
+      "https://app.example.test"
+  ) {
+    throw new Error("Expected exact allowed origin in preflight response");
+  }
+  if (response.headers.get("cache-control") !== "no-store") {
+    throw new Error("Preflight response must not be cached");
+  }
+});
+
+Deno.test("maps provider dependency exceptions to safe no-store responses", async () => {
+  const handler = makeHandler({
+    execute: async () => {
+      throw new Error("private provider credential or prompt detail");
+    },
+  });
+  const response = await handler(
+    new Request("https://edge.test", {
+      method: "POST",
+      body: JSON.stringify(validBody),
+    }),
+  );
+  const body = await response.text();
+  if (response.status !== 503) {
+    throw new Error(`Expected 503, received ${response.status}`);
+  }
+  if (body.includes("private provider credential or prompt detail")) {
+    throw new Error("Provider internals must not be exposed");
+  }
+  if (
+    response.headers.get("cache-control") !== "no-store" ||
+    response.headers.get("x-content-type-options") !== "nosniff"
+  ) {
+    throw new Error("Provider error response is missing security headers");
+  }
+});
