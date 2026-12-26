@@ -142,13 +142,7 @@ fun SettingsCenterSection() {
                 ) {
                     RadioButton(
                         selected = themeMode == value,
-                        onClick = {
-                            scope.launch {
-                                repository.setDeviceOverride(
-                                    AppearanceThemeModeDefinition, ThemePolicy, deviceId, SettingValue.EnumValue(value)
-                                )
-                            }
-                        }
+                        onClick = null
                     )
                     Text(label, style = MaterialTheme.typography.bodyMedium)
                 }
@@ -248,11 +242,11 @@ fun SettingsCenterSection() {
                     Text(
                         "معاينة التفضيلات",
                         color = MaterialTheme.colorScheme.onSurface,
-                        fontSize = (MaterialTheme.typography.titleSmall.fontSize.value * fontScale).sp
+                        fontSize = MaterialTheme.typography.titleSmall.fontSize
                     )
                     Text(
                         "هذا مثال لمعاينة لون الهوية وحجم النص.",
-                        fontSize = (MaterialTheme.typography.bodyMedium.fontSize.value * fontScale).sp
+                        fontSize = MaterialTheme.typography.bodyMedium.fontSize
                     )
                     Button(
                         onClick = {},
