@@ -23,6 +23,7 @@ Deno.test("rejects requests without a user session", async () => {
   const response = await handler(
     new Request("https://edge.test", {
       method: "POST",
+      headers: { "content-type": "application/json" },
       body: JSON.stringify(validBody),
     }),
   );
@@ -50,6 +51,7 @@ Deno.test("returns unavailable when the authentication dependency throws", async
   const response = await handler(
     new Request("https://edge.test", {
       method: "POST",
+      headers: { "content-type": "application/json" },
       body: JSON.stringify(validBody),
     }),
   );
@@ -75,6 +77,7 @@ Deno.test("rejects unknown body fields to prevent client-controlled routing", as
   const response = await handler(
     new Request("https://edge.test", {
       method: "POST",
+      headers: { "content-type": "application/json" },
       body: JSON.stringify({
         ...validBody,
         providerId: "paid-provider",
@@ -92,6 +95,7 @@ Deno.test("rejects malformed idempotency keys", async () => {
   const response = await handler(
     new Request("https://edge.test", {
       method: "POST",
+      headers: { "content-type": "application/json" },
       body: JSON.stringify({ ...validBody, idempotencyKey: "x" }),
     }),
   );
@@ -112,6 +116,7 @@ Deno.test("fails closed when organization and branch authorization is not config
   const response = await handler(
     new Request("https://edge.test", {
       method: "POST",
+      headers: { "content-type": "application/json" },
       body: JSON.stringify(validBody),
     }),
   );
@@ -137,6 +142,7 @@ Deno.test("fails closed when authorization dependency throws", async () => {
   const response = await handler(
     new Request("https://edge.test", {
       method: "POST",
+      headers: { "content-type": "application/json" },
       body: JSON.stringify(validBody),
     }),
   );
@@ -162,7 +168,10 @@ Deno.test("does not allow an unlisted browser origin", async () => {
   const response = await handler(
     new Request("https://edge.test", {
       method: "POST",
-      headers: { origin: "https://attacker.example" },
+      headers: {
+        "content-type": "application/json",
+        origin: "https://attacker.example",
+      },
       body: JSON.stringify(validBody),
     }),
   );
@@ -217,6 +226,7 @@ Deno.test("returns no-store headers and never invokes a provider in the default 
   const response = await handler(
     new Request("https://edge.test", {
       method: "POST",
+      headers: { "content-type": "application/json" },
       body: JSON.stringify(validBody),
     }),
   );
@@ -233,7 +243,10 @@ Deno.test("rejects oversized declared and streamed request bodies", async () => 
   const declared = await handler(
     new Request("https://edge.test", {
       method: "POST",
-      headers: { "content-length": "40000" },
+      headers: {
+        "content-type": "application/json",
+        "content-length": "40000",
+      },
       body: "{}",
     }),
   );
@@ -244,6 +257,7 @@ Deno.test("rejects oversized declared and streamed request bodies", async () => 
   const streamed = await handler(
     new Request("https://edge.test", {
       method: "POST",
+      headers: { "content-type": "application/json" },
       body: "x".repeat(33 * 1024),
     }),
   );
@@ -272,6 +286,7 @@ Deno.test("rejects invalid JSON and oversized prompts before authorization", asy
   const oversizedPrompt = await handler(
     new Request("https://edge.test", {
       method: "POST",
+      headers: { "content-type": "application/json" },
       body: JSON.stringify({
         ...validBody,
         prompt: "x".repeat(12_001),
@@ -314,6 +329,7 @@ Deno.test("maps provider dependency exceptions to safe no-store responses", asyn
   const response = await handler(
     new Request("https://edge.test", {
       method: "POST",
+      headers: { "content-type": "application/json" },
       body: JSON.stringify(validBody),
     }),
   );
