@@ -36,6 +36,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -55,14 +59,17 @@ import com.tirhal.ai.data.local.DatabaseProvider
 import com.tirhal.ai.data.local.entity.BookingEntity
 import com.tirhal.ai.data.local.entity.ClientEntity
 import com.tirhal.ai.data.local.entity.TripEntity
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
 
 @Composable
 fun BookingsScreen() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
     val database = remember { DatabaseProvider.getDatabase(context) }
 
     val bookingsList by database.bookingDao().getAllBookings().collectAsState(initial = emptyList())
@@ -74,8 +81,10 @@ fun BookingsScreen() {
     var bookingToEdit by remember { mutableStateOf<BookingEntity?>(null) }
     var selectedBookingDetail by remember { mutableStateOf<BookingEntity?>(null) }
     var bookingToDelete by remember { mutableStateOf<BookingEntity?>(null) }
+    var pendingDeleteBooking by remember { mutableStateOf<BookingEntity?>(null) }
 
     val filteredBookings = bookingsList.filter { booking ->
+        if (booking.id == pendingDeleteBooking?.id) return@filter false
         val clientName = clientsList.find { it.id == booking.clientId }?.fullName ?: ""
         val tripCode = tripsList.find { it.id == booking.tripId }?.tripCode ?: ""
         booking.bookingReference.contains(searchQuery, ignoreCase = true) ||
@@ -84,6 +93,7 @@ fun BookingsScreen() {
     }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         floatingActionButton = {
             FloatingActionButton(
                 onClick = {
@@ -145,7 +155,7 @@ fun BookingsScreen() {
                                 bookingToEdit = booking
                                 showAddEditDialog = true
                             },
-                            onDeleteClick = { bookingToDelete = booking }
+                            onDeleteClick = { if (pendingDeleteBooking == null) bookingToDelete = booking }
                         )
                     }
                 }
@@ -240,12 +250,41 @@ fun BookingsScreen() {
             confirmButton = {
                 Button(
                     onClick = {
-                        scope.launch(Dispatchers.IO) {
-                            database.bookingDao().deleteBooking(booking)
-                            withContext(Dispatchers.Main) {
-                                bookingToDelete = null
-                                Toast.makeText(context, "تم حذف الحجز بنجاح", Toast.LENGTH_SHORT).show()
+                        bookingToDelete = null
+                        pendingDeleteBooking = booking
+                        scope.launch {
+                            val snackbarResult = CompletableDeferred<SnackbarResult>()
+                            val snackbarJob = launch {
+                                snackbarResult.complete(
+                                    snackbarHostState.showSnackbar(
+                                        message = "تم إخفاء الحجز ${booking.bookingReference}",
+                                        actionLabel = "تراجع",
+                                        withDismissAction = false,
+                                        duration = SnackbarDuration.Indefinite
+                                    )
+                                )
                             }
+
+                            val undoResult = withTimeoutOrNull(5_000L) { snackbarResult.await() }
+                            if (undoResult == SnackbarResult.ActionPerformed) {
+                                pendingDeleteBooking = null
+                            } else if (pendingDeleteBooking?.id == booking.id) {
+                                try {
+                                    withContext(Dispatchers.IO) {
+                                        database.bookingDao().deleteBooking(booking)
+                                    }
+                                    Toast.makeText(context, "تم حذف الحجز نهائياً", Toast.LENGTH_SHORT).show()
+                                } catch (error: kotlinx.coroutines.CancellationException) {
+                                    throw error
+                                } catch (error: Exception) {
+                                    Toast.makeText(context, "تعذر حذف الحجز؛ بقيت بياناته محفوظة", Toast.LENGTH_LONG).show()
+                                } finally {
+                                    pendingDeleteBooking = null
+                                }
+                            }
+
+                            snackbarJob.cancel()
+                            snackbarHostState.currentSnackbarData?.dismiss()
                         }
                     }
                 ) {
