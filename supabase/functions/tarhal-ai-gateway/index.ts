@@ -214,7 +214,7 @@ export function createHandler(deps: Dependencies) {
     // Reject malformed or oversized declared lengths before making an auth request.
     const rawLength = request.headers.get("content-length");
     if (rawLength !== null) {
-      if (!/^\\d+$/.test(rawLength)) {
+      if (!/^\d+$/.test(rawLength)) {
         return json({ error: "INVALID_CONTENT_LENGTH" }, 400, origin);
       }
       const declaredLength = Number(rawLength);

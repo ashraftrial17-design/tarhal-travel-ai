@@ -18,6 +18,8 @@ class TarhalAiFallbackReasonOrderingTest {
                 AiGatewayRequest(
                     task = AiTask.GENERAL_CHAT,
                     prompt = "اختبار",
+                    organizationId = "11111111-1111-4111-8111-111111111111",
+                    branchId = "22222222-2222-4222-8222-222222222222",
                     idempotencyKey = "fallback-order-01"
                 ),
                 listOf(available, exhausted, unhealthy),

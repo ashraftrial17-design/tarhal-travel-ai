@@ -11,47 +11,35 @@ class TarhalAiSensitiveRoutingTest {
     private val sensitiveRequest = AiGatewayRequest(
         task = AiTask.GENERAL_CHAT,
         prompt = "نص منزوع البيانات التعريفية",
+        organizationId = "11111111-1111-4111-8111-111111111111",
+        branchId = "22222222-2222-4222-8222-222222222222",
         idempotencyKey = "sensitive-route-01",
         containsSensitiveData = true,
         sensitiveDataRedacted = false
     )
 
     @Test
-    fun localProviderMustExplicitlyDeclareSensitiveDataCapability() {
-        val local = FakeProvider(descriptor("local", AiProviderPricing.LOCAL, acceptsSensitive = false))
-        val error = runCatching {
-            runSuspend {
-                TarhalAiSmartRouter().generate(sensitiveRequest, listOf(local), AiRoutingPolicy())
-            }
-        }.exceptionOrNull()
-
-        assertTrue(error is AiGatewayException.SensitiveDataBlocked)
-        assertEquals(0, local.calls)
-    }
-
-    @Test
-    fun approvedLocalProviderCanProcessSensitiveRequestWithoutExternalRedaction() {
-        val local = FakeProvider(descriptor("local", AiProviderPricing.LOCAL, acceptsSensitive = true))
-
+    fun clientRouterDoesNotClaimToBlockSensitiveContent() {
+        val external = FakeProvider(descriptor("external", AiProviderPricing.FREE))
         val result = runSuspend {
-            TarhalAiSmartRouter().generate(sensitiveRequest, listOf(local), AiRoutingPolicy())
+            TarhalAiSmartRouter().generate(sensitiveRequest, listOf(external), AiRoutingPolicy())
         }
-
-        assertEquals("local", result.routing.providerId)
-        assertEquals(1, local.calls)
-    }
-
-    @Test
-    fun redactedSensitiveRequestCanUseEligibleExternalProvider() {
-        val external = FakeProvider(descriptor("external", AiProviderPricing.FREE).copy())
-        val redacted = sensitiveRequest.copy(sensitiveDataRedacted = true)
-
-        val result = runSuspend {
-            TarhalAiSmartRouter().generate(redacted, listOf(external), AiRoutingPolicy())
-        }
-
         assertEquals("external", result.routing.providerId)
         assertEquals(1, external.calls)
+        // The trusted server must classify, redact, and deny unsafe content before provider execution.
+    }
+
+    @Test
+    fun clientRouterCanPreferLocalProviderWithoutTreatingItAsSecurityEnforcement() {
+        val local = FakeProvider(descriptor("local", AiProviderPricing.LOCAL, acceptsSensitive = false))
+        val external = FakeProvider(descriptor("external", AiProviderPricing.FREE).copy(priority = 2))
+        val result = runSuspend {
+            TarhalAiSmartRouter().generate(sensitiveRequest, listOf(local, external), AiRoutingPolicy())
+        }
+        assertEquals("local", result.routing.providerId)
+        assertEquals(1, local.calls)
+        assertEquals(0, external.calls)
+        // Local-first is only a client routing preference; server controls remain mandatory.
     }
 
     private fun descriptor(
