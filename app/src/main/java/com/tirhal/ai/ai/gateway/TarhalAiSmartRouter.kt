@@ -93,8 +93,8 @@ class TarhalAiSmartRouter(
 
         val firstPolicyCandidate = policyCandidates.first()
         val initialFallbackReason = when {
-            !firstPolicyCandidate.healthy -> AiFallbackReason.PROVIDER_UNAVAILABLE
-            !firstPolicyCandidate.quotaAvailable -> AiFallbackReason.QUOTA_EXHAUSTED
+            !firstPolicyCandidate.descriptor.healthy -> AiFallbackReason.PROVIDER_UNAVAILABLE
+            !firstPolicyCandidate.descriptor.quotaAvailable -> AiFallbackReason.QUOTA_EXHAUSTED
             else -> null
         }
         val candidates = policyCandidates
