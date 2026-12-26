@@ -86,9 +86,9 @@ fun ClientsScreen() {
 
     val filteredClients = clientsList.filter { client ->
         client.id != pendingDeleteClient?.id && (
-        it.fullName.contains(searchQuery, ignoreCase = true) ||
-                it.phoneNumber.contains(searchQuery) ||
-                (it.whatsappNumber?.contains(searchQuery) == true) ||
+        client.fullName.contains(searchQuery, ignoreCase = true) ||
+                client.phoneNumber.contains(searchQuery) ||
+                (client.whatsappNumber?.contains(searchQuery) == true) ||
                 (client.email?.contains(searchQuery, ignoreCase = true) == true)
         )
     }
