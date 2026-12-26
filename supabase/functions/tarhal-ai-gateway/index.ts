@@ -168,7 +168,13 @@ export function createHandler(deps: Dependencies) {
       return json({ error: "METHOD_NOT_ALLOWED" }, 405, origin);
     }
 
-    const user = await deps.authenticate(request);
+    let user: AuthenticatedUser | null;
+    try {
+      user = await deps.authenticate(request);
+    } catch {
+      // Authentication infrastructure failures are unavailable, not invalid credentials.
+      return json({ error: "AUTH_SERVICE_UNAVAILABLE" }, 503, origin);
+    }
     if (!user) return json({ error: "UNAUTHORIZED" }, 401, origin);
 
     const declaredLength = Number(request.headers.get("content-length") ?? "0");
@@ -229,26 +235,27 @@ async function authenticateWithSupabase(
       const keys = JSON.parse(publishableKeys) as Record<string, string>;
       publishableKey = keys.default;
     } catch {
-      return null;
+      throw new Error("Authentication key configuration is invalid");
     }
   }
-  if (!supabaseUrl || !publishableKey) return null;
-
-  try {
-    const response = await fetch(new URL("/auth/v1/user", supabaseUrl), {
-      method: "GET",
-      headers: {
-        apikey: publishableKey,
-        authorization: `Bearer ${match[1]}`,
-      },
-      signal: AbortSignal.timeout(5_000),
-    });
-    if (!response.ok) return null;
-    const user = await response.json() as { id?: unknown };
-    return typeof user.id === "string" ? { id: user.id } : null;
-  } catch {
-    return null;
+  if (!supabaseUrl || !publishableKey) {
+    throw new Error("Authentication service is not configured");
   }
+
+  const response = await fetch(new URL("/auth/v1/user", supabaseUrl), {
+    method: "GET",
+    headers: {
+      apikey: publishableKey,
+      authorization: `Bearer ${match[1]}`,
+    },
+    signal: AbortSignal.timeout(5_000),
+  });
+  if (response.status === 401 || response.status === 403) return null;
+  if (!response.ok) {
+    throw new Error("Authentication service returned an unavailable response");
+  }
+  const user = await response.json() as { id?: unknown };
+  return typeof user.id === "string" ? { id: user.id } : null;
 }
 
 const allowedOrigins = new Set(

@@ -31,6 +31,44 @@ Deno.test("rejects requests without a user session", async () => {
   }
 });
 
+
+Deno.test("returns unavailable when the authentication dependency throws", async () => {
+  let authorized = false;
+  let executed = false;
+  const handler = makeHandler({
+    authenticate: async () => {
+      throw new Error("private auth infrastructure detail");
+    },
+    authorize: async () => {
+      authorized = true;
+      return true;
+    },
+    execute: async () => {
+      executed = true;
+      return Response.json({ result: "should-not-run" });
+    },
+  });
+  const response = await handler(
+    new Request("https://edge.test", {
+      method: "POST",
+      body: JSON.stringify(validBody),
+    }),
+  );
+  const body = await response.text();
+  if (response.status !== 503) {
+    throw new Error(`Expected 503, received ${response.status}`);
+  }
+  if (authorized || executed) {
+    throw new Error("Authorization and provider execution must not run after authentication failure");
+  }
+  if (body.includes("private auth infrastructure detail")) {
+    throw new Error("Authentication internals must not be exposed");
+  }
+  if (response.headers.get("cache-control") !== "no-store") {
+    throw new Error("Expected no-store response header");
+  }
+});
+
 Deno.test("rejects unknown body fields to prevent client-controlled routing", async () => {
   const handler = makeHandler();
   const response = await handler(
