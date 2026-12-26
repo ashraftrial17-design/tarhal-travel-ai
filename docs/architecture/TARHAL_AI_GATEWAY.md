@@ -39,7 +39,7 @@ Track provider/model, task category, timestamp, latency, token/usage counts when
 - Retry/failover is limited to typed retryable provider failures (rate limit, temporary unavailability, timeout, transient server error). Cancellation is propagated and unknown/non-retryable failures are not retried.
 - Sensitive requests are eligible for local providers explicitly marked to accept sensitive data, or external providers only after the caller marks the sensitive context as redacted.
 - Added unit tests for paid-provider consent, retryable and non-retryable failures, sensitive-data blocking, quota exhaustion, attempt bounds and coroutine cancellation.
-- The current registry inputs and quota/health flags are in-memory descriptors supplied by the caller. They are not live provider telemetry, durable quota accounting, or a server-side registry.
+- The current provider descriptors and quota/health flags are in-memory inputs supplied by the caller, not live provider telemetry, durable quota accounting, or a server-side registry. The Android router validates that an idempotency key is present but does not persist/deduplicate requests; durable idempotency enforcement belongs in the trusted server gateway.
 
 ## Client contract
 Clients communicate only with the first-party Tarhal gateway. Client-side provider routing is prohibited because it would expose secrets and bypass centralized policy. The Android contract and router introduced in this phase are transport-neutral/in-process foundations; they do not activate network access or claim that a backend exists.
