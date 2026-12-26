@@ -18,7 +18,9 @@ data class AiGatewayRequest(
     /** Stable across retries of the same logical operation. */
     val idempotencyKey: String,
     /** Explicitly indicates that the caller has minimized/redacted sensitive data. */
-    val sensitiveDataRedacted: Boolean = false
+    val sensitiveDataRedacted: Boolean = false,
+    /** True when the prompt or attached context contains identity or other protected data. */
+    val containsSensitiveData: Boolean = false
 )
 
 data class AiGatewayResult(
@@ -65,4 +67,6 @@ sealed class AiGatewayException(message: String) : Exception(message) {
     class ConsentRequired : AiGatewayException("يتطلب استخدام هذا المزود موافقة مسبقة على التكلفة أو معالجة البيانات.")
     class SensitiveDataBlocked : AiGatewayException("تم إيقاف الطلب لحماية البيانات الحساسة.")
     class TemporarilyUnavailable : AiGatewayException("خدمة الذكاء الاصطناعي غير متاحة مؤقتاً.")
+    class InvalidRequest : AiGatewayException("بيانات طلب الذكاء الاصطناعي غير مكتملة أو غير صالحة.")
+    class ProviderRejected : AiGatewayException("رفض مزود الذكاء الاصطناعي الطلب أو تعذر تنفيذه وفق السياسة.")
 }
