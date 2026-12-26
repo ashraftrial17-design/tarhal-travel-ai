@@ -6,7 +6,9 @@ const validBody = {
   idempotencyKey: "request-123456",
 };
 
-function makeHandler(overrides: Partial<Parameters<typeof createHandler>[0]> = {}) {
+function makeHandler(
+  overrides: Partial<Parameters<typeof createHandler>[0]> = {},
+) {
   return createHandler({
     authenticate: async () => ({ id: "user-1" }),
     authorize: async () => true,
@@ -18,29 +20,45 @@ function makeHandler(overrides: Partial<Parameters<typeof createHandler>[0]> = {
 
 Deno.test("rejects requests without a user session", async () => {
   const handler = makeHandler({ authenticate: async () => null });
-  const response = await handler(new Request("https://edge.test", {
-    method: "POST",
-    body: JSON.stringify(validBody),
-  }));
-  if (response.status !== 401) throw new Error(`Expected 401, received ${response.status}`);
+  const response = await handler(
+    new Request("https://edge.test", {
+      method: "POST",
+      body: JSON.stringify(validBody),
+    }),
+  );
+  if (response.status !== 401) {
+    throw new Error(`Expected 401, received ${response.status}`);
+  }
 });
 
 Deno.test("rejects unknown body fields to prevent client-controlled routing", async () => {
   const handler = makeHandler();
-  const response = await handler(new Request("https://edge.test", {
-    method: "POST",
-    body: JSON.stringify({ ...validBody, providerId: "paid-provider", organizationId: "other-org" }),
-  }));
-  if (response.status !== 400) throw new Error(`Expected 400, received ${response.status}`);
+  const response = await handler(
+    new Request("https://edge.test", {
+      method: "POST",
+      body: JSON.stringify({
+        ...validBody,
+        providerId: "paid-provider",
+        organizationId: "other-org",
+      }),
+    }),
+  );
+  if (response.status !== 400) {
+    throw new Error(`Expected 400, received ${response.status}`);
+  }
 });
 
 Deno.test("rejects malformed idempotency keys", async () => {
   const handler = makeHandler();
-  const response = await handler(new Request("https://edge.test", {
-    method: "POST",
-    body: JSON.stringify({ ...validBody, idempotencyKey: "x" }),
-  }));
-  if (response.status !== 400) throw new Error(`Expected 400, received ${response.status}`);
+  const response = await handler(
+    new Request("https://edge.test", {
+      method: "POST",
+      body: JSON.stringify({ ...validBody, idempotencyKey: "x" }),
+    }),
+  );
+  if (response.status !== 400) {
+    throw new Error(`Expected 400, received ${response.status}`);
+  }
 });
 
 Deno.test("fails closed when organization and branch authorization is not configured", async () => {
@@ -52,41 +70,60 @@ Deno.test("fails closed when organization and branch authorization is not config
       return Response.json({ result: "should-not-run" });
     },
   });
-  const response = await handler(new Request("https://edge.test", {
-    method: "POST",
-    body: JSON.stringify(validBody),
-  }));
-  if (response.status !== 503) throw new Error(`Expected 503, received ${response.status}`);
-  if (executed) throw new Error("Provider execution must not run before authorization");
+  const response = await handler(
+    new Request("https://edge.test", {
+      method: "POST",
+      body: JSON.stringify(validBody),
+    }),
+  );
+  if (response.status !== 503) {
+    throw new Error(`Expected 503, received ${response.status}`);
+  }
+  if (executed) {
+    throw new Error("Provider execution must not run before authorization");
+  }
 });
 
 Deno.test("does not allow an unlisted browser origin", async () => {
   const handler = makeHandler();
-  const response = await handler(new Request("https://edge.test", {
-    method: "POST",
-    headers: { origin: "https://attacker.example" },
-    body: JSON.stringify(validBody),
-  }));
-  if (response.status !== 403) throw new Error(`Expected 403, received ${response.status}`);
+  const response = await handler(
+    new Request("https://edge.test", {
+      method: "POST",
+      headers: { origin: "https://attacker.example" },
+      body: JSON.stringify(validBody),
+    }),
+  );
+  if (response.status !== 403) {
+    throw new Error(`Expected 403, received ${response.status}`);
+  }
 });
 
 Deno.test("allows only POST and OPTIONS methods", async () => {
   const handler = makeHandler();
-  const response = await handler(new Request("https://edge.test", { method: "GET" }));
-  if (response.status !== 405) throw new Error(`Expected 405, received ${response.status}`);
+  const response = await handler(
+    new Request("https://edge.test", { method: "GET" }),
+  );
+  if (response.status !== 405) {
+    throw new Error(`Expected 405, received ${response.status}`);
+  }
 });
 
 Deno.test("returns no-store headers and never invokes a provider in the default foundation", async () => {
   const handler = makeHandler({
     authorize: async () => true,
-    execute: async () => Response.json({ error: "NO_PROVIDER_ENABLED" }, { status: 503 }),
+    execute: async () =>
+      Response.json({ error: "NO_PROVIDER_ENABLED" }, { status: 503 }),
   });
-  const response = await handler(new Request("https://edge.test", {
-    method: "POST",
-    body: JSON.stringify(validBody),
-  }));
+  const response = await handler(
+    new Request("https://edge.test", {
+      method: "POST",
+      body: JSON.stringify(validBody),
+    }),
+  );
   if (response.headers.get("cache-control") !== "no-store") {
     throw new Error("Expected no-store response header");
   }
-  if (response.status !== 503) throw new Error(`Expected 503, received ${response.status}`);
+  if (response.status !== 503) {
+    throw new Error(`Expected 503, received ${response.status}`);
+  }
 });
