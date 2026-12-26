@@ -90,7 +90,7 @@ class TarhalAiSmartRouter(
         if (firstAvailableIndex < 0) throw AiGatewayException.TemporarilyUnavailable()
 
         val skippedBeforeFirstAvailable = policyCandidates.take(firstAvailableIndex)
-        val initialFallbackReason = skippedBeforeFirstAvailable.firstOrNull()?.let {
+        val initialFallbackReason = skippedBeforeFirstAvailable.lastOrNull()?.let {
             if (!it.descriptor.healthy) AiFallbackReason.PROVIDER_UNAVAILABLE
             else AiFallbackReason.QUOTA_EXHAUSTED
         }
