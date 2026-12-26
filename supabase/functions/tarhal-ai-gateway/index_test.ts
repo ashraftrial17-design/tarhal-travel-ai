@@ -97,15 +97,24 @@ Deno.test("requires valid organization and branch context selectors", async () =
   const invalidRequests = [
     { ...validBody, organizationId: "not-a-uuid" },
     { ...validBody, branchId: "not-a-uuid" },
-    { task: validBody.task, prompt: validBody.prompt, idempotencyKey: validBody.idempotencyKey, organizationId: validBody.organizationId },
+    {
+      task: validBody.task,
+      prompt: validBody.prompt,
+      idempotencyKey: validBody.idempotencyKey,
+      organizationId: validBody.organizationId,
+    },
   ];
   for (const invalid of invalidRequests) {
-    const response = await handler(new Request("https://edge.test", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(invalid),
-    }));
-    if (response.status !== 400) throw new Error("Invalid organization/branch context must be rejected");
+    const response = await handler(
+      new Request("https://edge.test", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(invalid),
+      }),
+    );
+    if (response.status !== 400) {
+      throw new Error("Invalid organization/branch context must be rejected");
+    }
   }
 });
 
@@ -113,19 +122,28 @@ Deno.test("passes validated context selectors to server authorization", async ()
   let received: { organizationId: string; branchId: string } | null = null;
   const handler = makeHandler({
     authorize: async (_user, input) => {
-      received = { organizationId: input.organizationId, branchId: input.branchId };
+      received = {
+        organizationId: input.organizationId,
+        branchId: input.branchId,
+      };
       return true;
     },
   });
-  const response = await handler(new Request("https://edge.test", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(validBody),
-  }));
-  if (response.status !== 200 || !received ||
+  const response = await handler(
+    new Request("https://edge.test", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(validBody),
+    }),
+  );
+  if (
+    response.status !== 200 || !received ||
     received.organizationId !== validBody.organizationId ||
-    received.branchId !== validBody.branchId) {
-    throw new Error("Authorization must receive validated organization and branch context");
+    received.branchId !== validBody.branchId
+  ) {
+    throw new Error(
+      "Authorization must receive validated organization and branch context",
+    );
   }
 });
 
@@ -280,7 +298,10 @@ Deno.test("returns no-store headers and never invokes a provider in the default 
 Deno.test("rejects oversized declared request bodies before authentication", async () => {
   let authenticated = false;
   const handler = makeHandler({
-    authenticate: async () => { authenticated = true; return { id: "user-1" }; },
+    authenticate: async () => {
+      authenticated = true;
+      return { id: "user-1" };
+    },
   });
   const declared = await handler(
     new Request("https://edge.test", {
@@ -293,7 +314,9 @@ Deno.test("rejects oversized declared request bodies before authentication", asy
     }),
   );
   if (declared.status !== 413 || authenticated) {
-    throw new Error("Declared oversized body must be rejected before authentication");
+    throw new Error(
+      "Declared oversized body must be rejected before authentication",
+    );
   }
 
   const streamed = await makeHandler()(
@@ -318,13 +341,19 @@ Deno.test("rejects malformed content-length values", async () => {
 });
 
 Deno.test("fails closed when authorization exceeds its time budget", async () => {
-  const handler = makeHandler({ authorize: () => new Promise<boolean>(() => {}) });
-  const response = await handler(new Request("https://edge.test", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(validBody),
-  }));
-  if (response.status !== 503) throw new Error("Timed-out authorization must fail closed");
+  const handler = makeHandler({
+    authorize: () => new Promise<boolean>(() => {}),
+  });
+  const response = await handler(
+    new Request("https://edge.test", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(validBody),
+    }),
+  );
+  if (response.status !== 503) {
+    throw new Error("Timed-out authorization must fail closed");
+  }
 });
 
 Deno.test("rejects invalid JSON and oversized prompts before authorization", async () => {

@@ -31,7 +31,8 @@ const TASKS = new Set<AiTask>([
 const MAX_BODY_BYTES = 32 * 1024;
 const MAX_PROMPT_CHARS = 12_000;
 const IDEMPOTENCY_PATTERN = /^[A-Za-z0-9._:-]{8,128}$/;
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const AUTH_TIMEOUT_MS = 6_000;
 const AUTHORIZATION_TIMEOUT_MS = 5_000;
 const EXECUTION_TIMEOUT_MS = 20_000;
@@ -83,13 +84,19 @@ function secureResponse(response: Response, origin?: string): Response {
   });
 }
 
-async function withTimeout<T>(operation: Promise<T>, timeoutMs: number): Promise<T> {
+async function withTimeout<T>(
+  operation: Promise<T>,
+  timeoutMs: number,
+): Promise<T> {
   let timer: number | undefined;
   try {
     return await Promise.race([
       operation,
       new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new Error("Operation timed out")), timeoutMs);
+        timer = setTimeout(
+          () => reject(new Error("Operation timed out")),
+          timeoutMs,
+        );
       }),
     ]);
   } finally {
@@ -165,7 +172,8 @@ function parseInput(value: unknown): GatewayInput | null {
     return null;
   }
   if (
-    typeof body.organizationId !== "string" || !UUID_PATTERN.test(body.organizationId) ||
+    typeof body.organizationId !== "string" ||
+    !UUID_PATTERN.test(body.organizationId) ||
     typeof body.branchId !== "string" || !UUID_PATTERN.test(body.branchId)
   ) {
     return null;
@@ -218,14 +226,19 @@ export function createHandler(deps: Dependencies) {
         return json({ error: "INVALID_CONTENT_LENGTH" }, 400, origin);
       }
       const declaredLength = Number(rawLength);
-      if (!Number.isSafeInteger(declaredLength) || declaredLength > MAX_BODY_BYTES) {
+      if (
+        !Number.isSafeInteger(declaredLength) || declaredLength > MAX_BODY_BYTES
+      ) {
         return json({ error: "PAYLOAD_TOO_LARGE" }, 413, origin);
       }
     }
 
     let bodyRead: Awaited<ReturnType<typeof readBodyLimited>>;
     try {
-      bodyRead = await withTimeout(readBodyLimited(request, MAX_BODY_BYTES), BODY_READ_TIMEOUT_MS);
+      bodyRead = await withTimeout(
+        readBodyLimited(request, MAX_BODY_BYTES),
+        BODY_READ_TIMEOUT_MS,
+      );
     } catch {
       return json({ error: "REQUEST_BODY_TIMEOUT" }, 408, origin);
     }
@@ -257,7 +270,12 @@ export function createHandler(deps: Dependencies) {
     // Authorization failures must deny execution, including dependency errors.
     // Never let an authorization backend exception become an implicit allow.
     try {
-      if (!await withTimeout(deps.authorize(user, input), AUTHORIZATION_TIMEOUT_MS)) {
+      if (
+        !await withTimeout(
+          deps.authorize(user, input),
+          AUTHORIZATION_TIMEOUT_MS,
+        )
+      ) {
         return json({ error: "GATEWAY_POLICY_NOT_CONFIGURED" }, 503, origin);
       }
     } catch {
@@ -265,7 +283,10 @@ export function createHandler(deps: Dependencies) {
     }
 
     try {
-      return secureResponse(await withTimeout(deps.execute(user, input), EXECUTION_TIMEOUT_MS), origin);
+      return secureResponse(
+        await withTimeout(deps.execute(user, input), EXECUTION_TIMEOUT_MS),
+        origin,
+      );
     } catch {
       // Do not leak provider errors, prompt contents, tokens, or stack traces.
       return json({ error: "GATEWAY_TEMPORARILY_UNAVAILABLE" }, 503, origin);
