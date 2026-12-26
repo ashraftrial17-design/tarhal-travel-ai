@@ -52,6 +52,7 @@ enum class AiTask {
 
 enum class AiFallbackReason {
     RATE_LIMITED,
+    QUOTA_EXHAUSTED,
     PROVIDER_UNAVAILABLE,
     TIMEOUT,
     TEMPORARY_SERVER_ERROR
