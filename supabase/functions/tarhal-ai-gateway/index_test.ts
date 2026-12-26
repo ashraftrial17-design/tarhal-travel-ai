@@ -528,16 +528,14 @@ Deno.test("body reader is cancelled when its AbortSignal fires", async () => {
   const stream = new ReadableStream<Uint8Array>({
     pull() {
       markPullStarted();
-      return new Promise<void>(() => {});
     },
     cancel() {
       cancelled = true;
     },
   });
-  const request = new Request(
-    "https://edge.test",
-    { method: "POST", body: stream, duplex: "half" } as RequestInit,
-  );
+  // readBodyLimited only consumes request.body; use the source stream directly
+  // so this test observes the exact reader cancellation callback.
+  const request = { body: stream } as Request;
   const read = readBodyLimited(request, 32 * 1024, controller.signal);
   await pullStarted;
   controller.abort();
