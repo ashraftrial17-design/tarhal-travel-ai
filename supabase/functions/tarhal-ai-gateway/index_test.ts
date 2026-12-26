@@ -521,8 +521,13 @@ Deno.test("request cancellation propagates to the active execution dependency", 
 Deno.test("body reader is cancelled when its AbortSignal fires", async () => {
   const controller = new AbortController();
   let cancelled = false;
+  let markPullStarted!: () => void;
+  const pullStarted = new Promise<void>((resolve) => {
+    markPullStarted = resolve;
+  });
   const stream = new ReadableStream<Uint8Array>({
     pull() {
+      markPullStarted();
       return new Promise<void>(() => {});
     },
     cancel() {
@@ -534,7 +539,7 @@ Deno.test("body reader is cancelled when its AbortSignal fires", async () => {
     { method: "POST", body: stream, duplex: "half" } as RequestInit,
   );
   const read = readBodyLimited(request, 32 * 1024, controller.signal);
-  await Promise.resolve();
+  await pullStarted;
   controller.abort();
   const result = await read;
   if (!cancelled || result.kind !== "invalid") {
