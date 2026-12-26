@@ -30,7 +30,11 @@ const MAX_BODY_BYTES = 32 * 1024;
 const MAX_PROMPT_CHARS = 12_000;
 const IDEMPOTENCY_PATTERN = /^[A-Za-z0-9._:-]{8,128}$/;
 
-function json(body: Record<string, unknown>, status: number, origin?: string): Response {
+function json(
+  body: Record<string, unknown>,
+  status: number,
+  origin?: string,
+): Response {
   const headers = new Headers({
     "content-type": "application/json; charset=utf-8",
     "cache-control": "no-store",
@@ -39,17 +43,25 @@ function json(body: Record<string, unknown>, status: number, origin?: string): R
   });
   if (origin) {
     headers.set("access-control-allow-origin", origin);
-    headers.set("access-control-allow-headers", "authorization, apikey, content-type, x-client-info");
+    headers.set(
+      "access-control-allow-headers",
+      "authorization, apikey, content-type, x-client-info",
+    );
     headers.set("access-control-allow-methods", "POST, OPTIONS");
     headers.set("access-control-max-age", "600");
   }
-  return new Response(status === 204 ? null : JSON.stringify(body), { status, headers });
+  return new Response(status === 204 ? null : JSON.stringify(body), {
+    status,
+    headers,
+  });
 }
 
 async function readBodyLimited(
   request: Request,
   maxBytes: number,
-): Promise<{ kind: "ok"; text: string } | { kind: "too_large" } | { kind: "invalid" }> {
+): Promise<
+  { kind: "ok"; text: string } | { kind: "too_large" } | { kind: "invalid" }
+> {
   const reader = request.body?.getReader();
   if (!reader) return { kind: "ok", text: "" };
   const chunks: Uint8Array[] = [];
@@ -80,21 +92,43 @@ async function readBodyLimited(
 function parseInput(value: unknown): GatewayInput | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const body = value as Record<string, unknown>;
-  const allowedKeys = new Set(["task", "prompt", "idempotencyKey", "conversationId"]);
+  const allowedKeys = new Set([
+    "task",
+    "prompt",
+    "idempotencyKey",
+    "conversationId",
+  ]);
   if (Object.keys(body).some((key) => !allowedKeys.has(key))) return null;
-  if (typeof body.task !== "string" || !TASKS.has(body.task as AiTask)) return null;
-  if (typeof body.prompt !== "string" || body.prompt.trim().length === 0 ||
-      body.prompt.length > MAX_PROMPT_CHARS) return null;
-  if (typeof body.idempotencyKey !== "string" ||
-      !IDEMPOTENCY_PATTERN.test(body.idempotencyKey)) return null;
-  if (body.conversationId !== undefined &&
-      (typeof body.conversationId !== "string" || body.conversationId.length > 128)) return null;
+  if (typeof body.task !== "string" || !TASKS.has(body.task as AiTask)) {
+    return null;
+  }
+  if (
+    typeof body.prompt !== "string" || body.prompt.trim().length === 0 ||
+    body.prompt.length > MAX_PROMPT_CHARS
+  ) {
+    return null;
+  }
+  if (
+    typeof body.idempotencyKey !== "string" ||
+    !IDEMPOTENCY_PATTERN.test(body.idempotencyKey)
+  ) {
+    return null;
+  }
+  if (
+    body.conversationId !== undefined &&
+    (typeof body.conversationId !== "string" ||
+      body.conversationId.length > 128)
+  ) {
+    return null;
+  }
 
   return {
     task: body.task as AiTask,
     prompt: body.prompt,
     idempotencyKey: body.idempotencyKey,
-    ...(typeof body.conversationId === "string" ? { conversationId: body.conversationId } : {}),
+    ...(typeof body.conversationId === "string"
+      ? { conversationId: body.conversationId }
+      : {}),
   };
 }
 
@@ -129,11 +163,10 @@ export function createHandler(deps: Dependencies) {
     if (bodyRead.kind === "invalid") {
       return json({ error: "INVALID_BODY" }, 400, origin);
     }
-    const rawBody = bodyRead.text;
 
     let parsed: unknown;
     try {
-      parsed = JSON.parse(rawBody);
+      parsed = JSON.parse(bodyRead.text);
     } catch {
       return json({ error: "INVALID_JSON" }, 400, origin);
     }
@@ -156,7 +189,9 @@ export function createHandler(deps: Dependencies) {
   };
 }
 
-async function authenticateWithSupabase(request: Request): Promise<AuthenticatedUser | null> {
+async function authenticateWithSupabase(
+  request: Request,
+): Promise<AuthenticatedUser | null> {
   const authorization = request.headers.get("authorization");
   const match = authorization?.match(/^Bearer\s+(.+)$/i);
   if (!match) return null;
@@ -208,10 +243,17 @@ if (import.meta.main) {
     authorize: async () => false,
     // No provider adapter is enabled in this foundation. This prevents
     // accidental external processing or unexpected paid usage.
-    execute: async () => new Response(
-      JSON.stringify({ error: "NO_PROVIDER_ENABLED" }),
-      { status: 503, headers: { "content-type": "application/json", "cache-control": "no-store" } },
-    ),
+    execute: async () =>
+      new Response(
+        JSON.stringify({ error: "NO_PROVIDER_ENABLED" }),
+        {
+          status: 503,
+          headers: {
+            "content-type": "application/json",
+            "cache-control": "no-store",
+          },
+        },
+      ),
     allowedOrigins,
   }));
 }
