@@ -33,8 +33,16 @@ Gemini API, Groq, OpenRouter and self-hosted Ollama/LocalAI may be evaluated ind
 ## Usage and observability
 Track provider/model, task category, timestamp, latency, token/usage counts when returned, quota/rate-limit observations, outcome, fallback reason and estimated cost. Do not store raw prompts, completions, passport data, or secrets in telemetry by default. Apply retention and access controls to operational records.
 
+## Phase 1–2 implementation status (Android foundation)
+- Added a transport-neutral gateway request/result contract and explicit sensitive-data classification.
+- Added an in-process smart router with task-capability filtering, provider priority, enabled/health/quota checks, explicit paid-provider ID consent, and bounded attempts.
+- Retry/failover is limited to typed retryable provider failures (rate limit, temporary unavailability, timeout, transient server error). Cancellation is propagated and unknown/non-retryable failures are not retried.
+- Sensitive requests are eligible for local providers explicitly marked to accept sensitive data, or external providers only after the caller marks the sensitive context as redacted.
+- Added unit tests for paid-provider consent, retryable and non-retryable failures, sensitive-data blocking, quota exhaustion, attempt bounds and coroutine cancellation.
+- The current registry inputs and quota/health flags are in-memory descriptors supplied by the caller. They are not live provider telemetry, durable quota accounting, or a server-side registry.
+
 ## Client contract
-Clients communicate only with the first-party Tarhal gateway. Client-side provider routing is prohibited because it would expose secrets and bypass centralized policy. The Android contract introduced in this phase is transport-neutral; it does not activate network access or claim that a backend exists.
+Clients communicate only with the first-party Tarhal gateway. Client-side provider routing is prohibited because it would expose secrets and bypass centralized policy. The Android contract and router introduced in this phase are transport-neutral/in-process foundations; they do not activate network access or claim that a backend exists.
 
 ## Rollout gates
 1. Implement and test the server gateway, secret storage, provider adapters and policy enforcement.
