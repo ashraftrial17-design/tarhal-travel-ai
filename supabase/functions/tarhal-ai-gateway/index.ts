@@ -88,7 +88,7 @@ async function withTimeout<T>(
   operation: Promise<T>,
   timeoutMs: number,
 ): Promise<T> {
-  let timer: number | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
       operation,

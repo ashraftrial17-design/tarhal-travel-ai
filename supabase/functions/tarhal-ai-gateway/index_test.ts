@@ -119,10 +119,10 @@ Deno.test("requires valid organization and branch context selectors", async () =
 });
 
 Deno.test("passes validated context selectors to server authorization", async () => {
-  let received: { organizationId: string; branchId: string } | null = null;
+  const captured: { value: { organizationId: string; branchId: string } | null } = { value: null };
   const handler = makeHandler({
     authorize: async (_user, input) => {
-      received = {
+      captured.value = {
         organizationId: input.organizationId,
         branchId: input.branchId,
       };
@@ -137,9 +137,9 @@ Deno.test("passes validated context selectors to server authorization", async ()
     }),
   );
   if (
-    response.status !== 200 || !received ||
-    received.organizationId !== validBody.organizationId ||
-    received.branchId !== validBody.branchId
+    response.status !== 200 || !captured.value ||
+    captured.value.organizationId !== validBody.organizationId ||
+    captured.value.branchId !== validBody.branchId
   ) {
     throw new Error(
       "Authorization must receive validated organization and branch context",
