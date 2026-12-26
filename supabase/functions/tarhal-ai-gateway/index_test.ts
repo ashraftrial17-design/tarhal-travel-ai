@@ -31,7 +31,6 @@ Deno.test("rejects requests without a user session", async () => {
   }
 });
 
-
 Deno.test("returns unavailable when the authentication dependency throws", async () => {
   let authorized = false;
   let executed = false;
