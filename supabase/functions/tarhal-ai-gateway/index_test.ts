@@ -59,7 +59,9 @@ Deno.test("returns unavailable when the authentication dependency throws", async
     throw new Error(`Expected 503, received ${response.status}`);
   }
   if (authorized || executed) {
-    throw new Error("Authorization and provider execution must not run after authentication failure");
+    throw new Error(
+      "Authorization and provider execution must not run after authentication failure",
+    );
   }
   if (body.includes("private auth infrastructure detail")) {
     throw new Error("Authentication internals must not be exposed");
