@@ -91,29 +91,44 @@ class TarhalAiSmartRouter(
             throw AiGatewayException.NoEligibleProvider()
         }
 
-        val firstPolicyCandidate = policyCandidates.first()
-        val initialFallbackReason = when {
-            !firstPolicyCandidate.descriptor.healthy -> AiFallbackReason.PROVIDER_UNAVAILABLE
-            !firstPolicyCandidate.descriptor.quotaAvailable -> AiFallbackReason.QUOTA_EXHAUSTED
-            else -> null
+        val firstAvailableIndex = policyCandidates.indexOfFirst {
+            it.descriptor.healthy && it.descriptor.quotaAvailable
         }
-        val candidates = policyCandidates
-            .filter { it.descriptor.healthy && it.descriptor.quotaAvailable }
-            .take(policy.maxAttempts)
-
-        if (candidates.isEmpty()) {
+        if (firstAvailableIndex < 0) {
             throw AiGatewayException.TemporarilyUnavailable()
         }
-        if (initialFallbackReason != null) {
-            observer.onFallback(firstPolicyCandidate.descriptor.providerId, initialFallbackReason)
+
+        // Report providers skipped ahead of the first usable candidate. Without
+        // this, a skipped unhealthy/quota-exhausted provider could be invisible
+        // and the successful fallback would incorrectly have a null reason.
+        val skippedBeforeFirstAvailable = policyCandidates.take(firstAvailableIndex)
+        val initialFallbackReason = skippedBeforeFirstAvailable.firstOrNull()?.let {
+            if (!it.descriptor.healthy) {
+                AiFallbackReason.PROVIDER_UNAVAILABLE
+            } else {
+                AiFallbackReason.QUOTA_EXHAUSTED
+            }
         }
+        skippedBeforeFirstAvailable.forEach { skipped ->
+            val reason = if (!skipped.descriptor.healthy) {
+                AiFallbackReason.PROVIDER_UNAVAILABLE
+            } else {
+                AiFallbackReason.QUOTA_EXHAUSTED
+            }
+            observer.onFallback(skipped.descriptor.providerId, reason)
+        }
+
+        val candidates = policyCandidates
+            .drop(firstAvailableIndex)
+            .filter { it.descriptor.healthy && it.descriptor.quotaAvailable }
+            .take(policy.maxAttempts)
 
         var lastRetryReason: AiFallbackReason? = initialFallbackReason
         candidates.forEachIndexed { index, adapter ->
             observer.onProviderAttempt(adapter.descriptor.providerId, index + 1)
             try {
                 val response = adapter.generate(request)
-                val usedFallback = index > 0 || initialFallbackReason != null
+                val usedFallback = skippedBeforeFirstAvailable.isNotEmpty() || index > 0
                 return AiGatewayResult(
                     text = response.text,
                     routing = AiRoutingMetadata(
