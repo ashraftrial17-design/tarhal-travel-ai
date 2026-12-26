@@ -193,10 +193,13 @@ export function createHandler(deps: Dependencies) {
     const input = parseInput(parsed);
     if (!input) return json({ error: "INVALID_REQUEST" }, 400, origin);
 
-    // Fail closed until organization/branch membership and role checks are wired
-    // to the approved authorization model. Never trust org/branch/role claims
-    // supplied in the request body or editable user metadata.
-    if (!await deps.authorize(user, input)) {
+    // Authorization failures must deny execution, including dependency errors.
+    // Never let an authorization backend exception become an implicit allow.
+    try {
+      if (!await deps.authorize(user, input)) {
+        return json({ error: "GATEWAY_POLICY_NOT_CONFIGURED" }, 503, origin);
+      }
+    } catch {
       return json({ error: "GATEWAY_POLICY_NOT_CONFIGURED" }, 503, origin);
     }
 

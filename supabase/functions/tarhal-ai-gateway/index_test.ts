@@ -84,6 +84,38 @@ Deno.test("fails closed when organization and branch authorization is not config
   }
 });
 
+Deno.test("fails closed when authorization dependency throws", async () => {
+  let executed = false;
+  const handler = makeHandler({
+    authorize: async () => {
+      throw new Error("private authorization backend detail");
+    },
+    execute: async () => {
+      executed = true;
+      return Response.json({ result: "should-not-run" });
+    },
+  });
+  const response = await handler(
+    new Request("https://edge.test", {
+      method: "POST",
+      body: JSON.stringify(validBody),
+    }),
+  );
+  const body = await response.text();
+  if (response.status !== 503) {
+    throw new Error(`Expected 503, received ${response.status}`);
+  }
+  if (executed) {
+    throw new Error("Provider execution must not run after authorization failure");
+  }
+  if (body.includes("private authorization backend detail")) {
+    throw new Error("Authorization internals must not be exposed");
+  }
+  if (response.headers.get("cache-control") !== "no-store") {
+    throw new Error("Expected no-store response header");
+  }
+});
+
 Deno.test("does not allow an unlisted browser origin", async () => {
   const handler = makeHandler();
   const response = await handler(
