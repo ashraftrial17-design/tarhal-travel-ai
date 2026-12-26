@@ -36,7 +36,9 @@ function toHex(bytes: Uint8Array): string {
 
 async function hmacSha256(secret: string, message: string): Promise<string> {
   if (secret.length < 32) {
-    throw new Error("Idempotency HMAC secret must contain at least 32 characters");
+    throw new Error(
+      "Idempotency HMAC secret must contain at least 32 characters",
+    );
   }
   const key = await crypto.subtle.importKey(
     "raw",

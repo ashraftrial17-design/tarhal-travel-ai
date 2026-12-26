@@ -35,7 +35,9 @@ Deno.test("idempotency key hash is stable and request fingerprint binds the payl
     throw new Error("Changed request must produce a different fingerprint");
   }
   if (first.keyHash === first.requestFingerprint) {
-    throw new Error("Key hash and request fingerprint must be domain-separated");
+    throw new Error(
+      "Key hash and request fingerprint must be domain-separated",
+    );
   }
 });
 
@@ -69,7 +71,9 @@ Deno.test("idempotency material rejects invalid keys, missing scope and weak sec
     } catch {
       rejected = true;
     }
-    if (!rejected) throw new Error("Invalid idempotency input must be rejected");
+    if (!rejected) {
+      throw new Error("Invalid idempotency input must be rejected");
+    }
   }
 });
 
