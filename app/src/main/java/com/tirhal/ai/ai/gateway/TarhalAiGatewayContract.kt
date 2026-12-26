@@ -17,9 +17,9 @@ data class AiGatewayRequest(
     val conversationId: String? = null,
     /** Stable across retries of the same logical operation. */
     val idempotencyKey: String,
-    /** Explicitly indicates that the caller has minimized/redacted sensitive data. */
+    /** Caller-side hint only; a trusted server must independently inspect/classify and redact. */
     val sensitiveDataRedacted: Boolean = false,
-    /** True when the prompt or attached context contains identity or other protected data. */
+    /** Caller-side classification hint; never trust this flag as the server security boundary. */
     val containsSensitiveData: Boolean = false
 )
 
