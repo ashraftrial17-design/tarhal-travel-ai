@@ -119,7 +119,9 @@ Deno.test("requires valid organization and branch context selectors", async () =
 });
 
 Deno.test("passes validated context selectors to server authorization", async () => {
-  const captured: { value: { organizationId: string; branchId: string } | null } = { value: null };
+  const captured: {
+    value: { organizationId: string; branchId: string } | null;
+  } = { value: null };
   const handler = makeHandler({
     authorize: async (_user, input) => {
       captured.value = {
