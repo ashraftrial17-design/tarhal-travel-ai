@@ -28,7 +28,6 @@ import com.tirhal.ai.data.settings.data.DefaultSettingsRepository
 import com.tirhal.ai.data.settings.domain.SettingValue
 import com.tirhal.ai.data.settings.domain.SettingsPolicy
 import com.tirhal.ai.data.settings.domain.SettingsRepository
-import com.tirhal.ai.ui.theme.brandPrimaryContainer
 
 private fun Context.findActivity(): Activity? {
     var current: Context? = this
