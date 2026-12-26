@@ -1,44 +1,37 @@
 # Tarhal AI Gateway — Secure Server Foundation
 
-Status: implementation scaffold only; not deployed.
+Status: secure implementation scaffold; not deployed and not production-ready.
 Repository: `ashraftrial17-design/tarhal-travel-ai`
 Branch: `feature/tarhal-ai-gateway`
 Function: `tarhal-ai-gateway`
 
-## Runtime choice
-The first server target is a Supabase Edge Function (Deno/TypeScript), keeping provider credentials server-side and placing one authenticated gateway in front of Android, Web and Windows clients. This does not authorize direct client-to-provider calls.
+Canonical security and completion contract:
+[TARHAL_AI_GATEWAY_UNIFIED_SECURITY_SPEC.md](TARHAL_AI_GATEWAY_UNIFIED_SECURITY_SPEC.md)
 
 ## Implemented in this branch
-- An Edge Function entry point with POST-only request handling.
-- Supabase Auth user verification through the Auth `/user` endpoint using the caller's Bearer token and a publishable key (or legacy anon key where the project has not migrated). No secret/service-role key is read by the function.
-- Strict request allowlist: task, prompt, idempotency key and optional conversation ID. Client-supplied provider, price, organization, branch and role fields are rejected.
-- Streaming request-body size limit, prompt length limit, task allowlist, idempotency-key syntax validation, explicit method handling, no-store responses and exact-origin CORS allowlisting.
-- Generic error responses; no raw upstream errors, stack traces, prompts or credentials are returned.
-- Deno tests for authentication rejection, invalid fields, idempotency format, origin restrictions, method restrictions and fail-closed authorization.
-- Supabase function config explicitly keeps `verify_jwt = true`.
-- GitHub Actions workflow for Deno formatting, type checking and tests.
+- POST-only Edge Function handler with OPTIONS handling and exact-origin CORS allowlisting.
+- Supabase Auth token verification using the caller's Bearer token and publishable/legacy anon key; no service-role key in the function.
+- Request field allowlist, body/prompt limits, task allowlist and idempotency-key syntax validation.
+- Rejection of client-supplied provider, organization, branch and role fields.
+- no-store/security headers and generic safe errors.
+- Fail-closed handling when authentication or authorization dependencies fail.
+- Deno format, type and security tests in GitHub Actions.
+- Android gateway contracts, smart routing abstractions and unit tests.
 
-## Fail-closed gates — deliberately not enabled yet
-The function currently denies all business execution:
-1. Organization/branch membership and role authorization is not wired because the approved membership schema is not yet available in this repository/project. Client claims and editable user metadata are not trusted.
-2. Durable idempotency storage is not available. A header/body key alone does not prevent duplicate work or duplicate billing.
-3. Provider adapters and provider secrets are not configured. No external model call can occur, and no paid service can be selected.
-4. Server-side sensitive-data classification/redaction is not yet implemented. Client flags are advisory only; passport data and other protected travel information must not be sent to external models.
-5. Per-user/org rate limits, budget controls, provider quota telemetry, deadlines and audit persistence require the approved server-side policy/storage design.
+## Explicitly not implemented
+- Organization/branch membership authorization: current authorization dependency denies execution.
+- Durable idempotency storage and atomic budget reservation.
+- Server-side sensitive-data and attachment classification/redaction adequate for external AI.
+- Provider adapters, provider secrets, real quota polling or provider-side idempotency.
+- Durable usage/audit storage, production rate limits, budget enforcement and alerting.
+- Deployment or non-production integration verification.
 
-Until those gates are implemented and tested, the endpoint returns a safe unavailable response rather than generating a model response. This is intentional and prevents a partially secured gateway from processing real customer data.
+The function must continue returning a safe unavailable response rather than executing a provider request until all required gates have passed. This is intentional.
 
-## Deployment and environment status
-The linked Supabase project `tarhal-platform` (`gyplyxkxhplezivwpoxi`) was read-only inspected on 2026-12-26 and reported `INACTIVE`. Database metadata calls were unavailable while inactive. No table, migration, secret, function or project setting was changed, and this function has not been deployed.
+## Environment and cost boundary
+The linked Supabase project `tarhal-platform` (`gyplyxkxhplezivwpoxi`) was previously read-only inspected and reported INACTIVE. No schema, migration, secret, function deployment or project setting was changed. Project activation may have cost implications and requires separate explicit approval.
 
-Before deployment:
-- Restore/activate the Supabase project and verify its status.
-- Confirm the project's JWT signing mode and Auth configuration.
-- Review organization/branch authorization against the approved multi-office model.
-- Design durable idempotency and privacy-safe audit storage without changing existing business tables prematurely.
-- Approve provider-by-provider cost, retention, region, training and data-processing terms.
-- Add provider secrets only through Supabase's secret manager, never source control or client apps.
-- Run integration, abuse, quota, timeout, duplicate-request and security tests against a non-production environment.
+No provider is enabled. Provider-specific cost, quota, retention, region, training policy, subprocessors and data-processing terms must be reviewed and approved before configuration.
 
-## Non-goals in this foundation
-No database/Room/SQL/Supabase schema changes, no deployment, no provider credentials, no third-party model calls, no paid usage, no Android INTERNET permission, no production data processing, and no merge to `Main`.
+## Verification baseline
+The source and CI status must be checked against the latest branch head before claiming tests pass. The scaffold's successful tests do not establish production readiness. See the canonical specification's implementation truth and definition of done.
