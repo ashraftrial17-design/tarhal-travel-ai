@@ -184,6 +184,7 @@ export async function readBodyLimited(
     while (true) {
       if (signal?.aborted) return { kind: "invalid" };
       const { done, value } = await reader.read();
+      if (signal?.aborted) return { kind: "invalid" };
       if (done) break;
       total += value.byteLength;
       if (total > maxBytes) {
