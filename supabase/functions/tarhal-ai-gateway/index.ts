@@ -16,9 +16,20 @@ type GatewayInput = {
 type AuthenticatedUser = { id: string };
 
 type Dependencies = {
-  authenticate: (request: Request, signal: AbortSignal) => Promise<AuthenticatedUser | null>;
-  authorize: (user: AuthenticatedUser, input: GatewayInput, signal: AbortSignal) => Promise<boolean>;
-  execute: (user: AuthenticatedUser, input: GatewayInput, signal: AbortSignal) => Promise<Response>;
+  authenticate: (
+    request: Request,
+    signal: AbortSignal,
+  ) => Promise<AuthenticatedUser | null>;
+  authorize: (
+    user: AuthenticatedUser,
+    input: GatewayInput,
+    signal: AbortSignal,
+  ) => Promise<boolean>;
+  execute: (
+    user: AuthenticatedUser,
+    input: GatewayInput,
+    signal: AbortSignal,
+  ) => Promise<Response>;
   allowedOrigins: Set<string>;
 };
 

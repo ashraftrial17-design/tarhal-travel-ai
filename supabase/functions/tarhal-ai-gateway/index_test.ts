@@ -456,13 +456,21 @@ Deno.test("withTimeout aborts the underlying cancellable operation at its deadli
   let observedAbort = false;
   let operationSettled = false;
   try {
-    await withTimeout((signal) => new Promise<void>((_resolve, reject) => {
-      signal.addEventListener("abort", () => {
-        observedAbort = true;
-        operationSettled = true;
-        reject(signal.reason);
-      }, { once: true });
-    }), 5);
+    await withTimeout(
+      (signal) =>
+        new Promise<void>((_resolve, reject) => {
+          signal.addEventListener(
+            "abort",
+            () => {
+              observedAbort = true;
+              operationSettled = true;
+              reject(signal.reason);
+            },
+            { once: true },
+          );
+        }),
+      5,
+    );
     throw new Error("Expected the operation to time out");
   } catch (error) {
     if (!(error instanceof Error) || error.name !== "GatewayTimeoutError") {
@@ -478,19 +486,26 @@ Deno.test("request cancellation propagates to the active execution dependency", 
   const controller = new AbortController();
   let observedAbort = false;
   const handler = makeHandler({
-    execute: (_user, _input, signal) => new Promise<Response>((_resolve, reject) => {
-      signal.addEventListener("abort", () => {
-        observedAbort = true;
-        reject(new Error("cancelled"));
-      }, { once: true });
-    }),
+    execute: (_user, _input, signal) =>
+      new Promise<Response>((_resolve, reject) => {
+        signal.addEventListener(
+          "abort",
+          () => {
+            observedAbort = true;
+            reject(new Error("cancelled"));
+          },
+          { once: true },
+        );
+      }),
   });
-  const responsePromise = handler(new Request("https://edge.test", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(validBody),
-    signal: controller.signal,
-  }));
+  const responsePromise = handler(
+    new Request("https://edge.test", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(validBody),
+      signal: controller.signal,
+    }),
+  );
   await Promise.resolve();
   await Promise.resolve();
   controller.abort();
@@ -511,7 +526,10 @@ Deno.test("body reader is cancelled when its AbortSignal fires", async () => {
       cancelled = true;
     },
   });
-  const request = new Request("https://edge.test", { method: "POST", body: stream, duplex: "half" } as RequestInit);
+  const request = new Request(
+    "https://edge.test",
+    { method: "POST", body: stream, duplex: "half" } as RequestInit,
+  );
   const read = readBodyLimited(request, MAX_BODY_BYTES, controller.signal);
   await Promise.resolve();
   controller.abort();
