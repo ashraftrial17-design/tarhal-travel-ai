@@ -36,7 +36,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.tirhal.ai.data.settings.data.DataStoreLocalSettingsStore
 import com.tirhal.ai.data.settings.data.DefaultSettingsRepository
 import com.tirhal.ai.data.settings.domain.SettingValue
