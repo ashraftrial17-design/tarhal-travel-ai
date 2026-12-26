@@ -65,7 +65,7 @@ class TarhalAiSmartRouter(
         providers: List<AiProviderAdapter>,
         policy: AiRoutingPolicy
     ): AiGatewayResult {
-        if (request.idempotencyKey.isBlank()) {
+        if (request.prompt.isBlank() || request.idempotencyKey.isBlank()) {
             throw AiGatewayException.InvalidRequest()
         }
 
