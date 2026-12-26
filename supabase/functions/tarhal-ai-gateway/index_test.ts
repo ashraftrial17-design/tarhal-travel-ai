@@ -332,12 +332,19 @@ Deno.test("rejects oversized declared request bodies before authentication", asy
 });
 
 Deno.test("rejects malformed content-length values", async () => {
-  const response = await makeHandler()(new Request("https://edge.test", {
-    method: "POST",
-    headers: { "content-type": "application/json", "content-length": "NaN" },
-    body: "{}",
-  }));
-  if (response.status !== 400) throw new Error("Malformed content-length must be rejected");
+  const response = await makeHandler()(
+    new Request("https://edge.test", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "content-length": "NaN",
+      },
+      body: "{}",
+    }),
+  );
+  if (response.status !== 400) {
+    throw new Error("Malformed content-length must be rejected");
+  }
 });
 
 Deno.test("fails closed when authorization exceeds its time budget", async () => {
