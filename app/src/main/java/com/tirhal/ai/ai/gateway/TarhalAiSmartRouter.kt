@@ -38,6 +38,28 @@ data class AiRoutingPolicy(
 
 interface AiProviderAdapter {
     val descriptor: AiProviderDescriptor
+    suspend fun generate(request: AiGatewayRequest): AiProviderResponse
+}
+
+data class AiProviderResponse(
+    val text: String,
+    val usage: AiUsage? = null
+)
+
+interface AiGatewayObserver {
+    fun onProviderAttempt(providerId: String, attempt: Int) = Unit
+    fun onFallback(providerId: String, reason: AiFallbackReason) = Unit
+}
+
+object NoOpAiGatewayObserver : AiGatewayObserver
+
+/**
+ * Deterministic, bounded routing policy. This is an in-process foundation only:
+ * it does not perform networking, persist quotas, or hold provider credentials.
+ */
+class TarhalAiSmartRouter(
+    private val observer: AiGatewayObserver = NoOpAiGatewayObserver
+) {
     suspend fun generate(
         request: AiGatewayRequest,
         providers: List<AiProviderAdapter>,
@@ -88,8 +110,7 @@ interface AiProviderAdapter {
 
         var lastRetryReason: AiFallbackReason? = initialFallbackReason
         candidates.forEachIndexed { index, adapter ->
-            val attempt = index + 1
-            observer.onProviderAttempt(adapter.descriptor.providerId, attempt)
+            observer.onProviderAttempt(adapter.descriptor.providerId, index + 1)
             try {
                 val response = adapter.generate(request)
                 val usedFallback = index > 0 || initialFallbackReason != null
@@ -124,8 +145,7 @@ interface AiProviderAdapter {
         request: AiGatewayRequest,
         policy: AiRoutingPolicy
     ): Boolean {
-        if (!descriptor.enabled) return false
-        if (request.task !in descriptor.supportedTasks) return false
+        if (!descriptor.enabled || request.task !in descriptor.supportedTasks) return false
         if (!descriptor.isLocal && !policy.allowExternalProviders) return false
         if (descriptor.pricing == AiProviderPricing.PAID &&
             (!policy.consent.allowPaidProviders ||
