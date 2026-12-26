@@ -36,6 +36,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -56,14 +60,17 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.tirhal.ai.data.local.DatabaseProvider
 import com.tirhal.ai.data.local.entity.ClientEntity
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
 
 @Composable
 fun ClientsScreen() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
     val database = remember { DatabaseProvider.getDatabase(context) }
 
     val clientsList by database.clientDao().getAllClients().collectAsState(initial = emptyList())
@@ -75,15 +82,19 @@ fun ClientsScreen() {
     var clientToEdit by remember { mutableStateOf<ClientEntity?>(null) }
     var selectedClientDetail by remember { mutableStateOf<ClientEntity?>(null) }
     var clientToDelete by remember { mutableStateOf<ClientEntity?>(null) }
+    var pendingDeleteClient by remember { mutableStateOf<ClientEntity?>(null) }
 
-    val filteredClients = clientsList.filter {
+    val filteredClients = clientsList.filter { client ->
+        client.id != pendingDeleteClient?.id && (
         it.fullName.contains(searchQuery, ignoreCase = true) ||
                 it.phoneNumber.contains(searchQuery) ||
                 (it.whatsappNumber?.contains(searchQuery) == true) ||
-                (it.email?.contains(searchQuery, ignoreCase = true) == true)
+                (client.email?.contains(searchQuery, ignoreCase = true) == true)
+        )
     }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         floatingActionButton = {
             FloatingActionButton(
                 onClick = {
@@ -163,7 +174,7 @@ fun ClientsScreen() {
                                 clientToEdit = client
                                 showAddEditDialog = true
                             },
-                            onDeleteClick = { clientToDelete = client }
+                            onDeleteClick = { if (pendingDeleteClient == null) clientToDelete = client }
                         )
                     }
                 }
@@ -317,12 +328,41 @@ fun ClientsScreen() {
             confirmButton = {
                 Button(
                     onClick = {
-                        scope.launch(Dispatchers.IO) {
-                            database.clientDao().deleteClient(client)
-                            withContext(Dispatchers.Main) {
-                                clientToDelete = null
-                                Toast.makeText(context, "تم حذف العميل بنجاح", Toast.LENGTH_SHORT).show()
+                        clientToDelete = null
+                        pendingDeleteClient = client
+                        scope.launch {
+                            val snackbarResult = CompletableDeferred<SnackbarResult>()
+                            val snackbarJob = launch {
+                                snackbarResult.complete(
+                                    snackbarHostState.showSnackbar(
+                                        message = "تم إخفاء العميل ${client.fullName}",
+                                        actionLabel = "تراجع",
+                                        withDismissAction = false,
+                                        duration = SnackbarDuration.Indefinite
+                                    )
+                                )
                             }
+
+                            val undoResult = withTimeoutOrNull(5_000L) { snackbarResult.await() }
+                            if (undoResult == SnackbarResult.ActionPerformed) {
+                                pendingDeleteClient = null
+                            } else if (pendingDeleteClient?.id == client.id) {
+                                try {
+                                    withContext(Dispatchers.IO) {
+                                        database.clientDao().deleteClient(client)
+                                    }
+                                    Toast.makeText(context, "تم حذف العميل نهائياً", Toast.LENGTH_SHORT).show()
+                                } catch (error: kotlinx.coroutines.CancellationException) {
+                                    throw error
+                                } catch (error: Exception) {
+                                    Toast.makeText(context, "تعذر حذف العميل؛ بقيت بياناته محفوظة", Toast.LENGTH_LONG).show()
+                                } finally {
+                                    pendingDeleteClient = null
+                                }
+                            }
+
+                            snackbarJob.cancel()
+                            snackbarHostState.currentSnackbarData?.dismiss()
                         }
                     }
                 ) {
