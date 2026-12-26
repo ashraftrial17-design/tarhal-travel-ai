@@ -13,7 +13,7 @@ Canonical security and completion contract:
 - Supabase Auth token verification using the caller's Bearer token and publishable/legacy anon key; no service-role key in the function.
 - Request field allowlist, body/prompt limits, task allowlist and idempotency-key syntax validation.
 - Required organization/branch context selectors with UUID-shape validation; these are selectors only, not authorization evidence. Provider and role fields remain rejected.
-- Declared Content-Length validation before Auth, streamed body-size enforcement, and bounded timeouts for body reading, authentication, authorization and execution.
+- Declared Content-Length validation before Auth and streamed body-size enforcement. Bounded operations receive AbortSignals; deadlines abort the active dependency and request-body cancellation calls reader.cancel().
 - no-store/security headers and generic safe errors.
 - Fail-closed handling when authentication or authorization dependencies fail.
 - Deno format, type and security tests in GitHub Actions.
@@ -36,3 +36,8 @@ No provider is enabled. Provider-specific cost, quota, retention, region, traini
 
 ## Verification baseline
 The source and CI status must be checked against the latest branch head before claiming tests pass. The scaffold's successful tests do not establish production readiness. See the canonical specification's implementation truth and definition of done.
+
+
+## Timeout and cancellation behavior
+
+Timeouts are cooperative cancellation boundaries, not hard termination. The handler aborts the signal passed to each dependency when its deadline expires or the incoming request is cancelled. Body-stream cancellation is wired to reader.cancel(). Authentication, authorization and every future provider adapter must pass that signal through to fetch and response/body consumption. Any adapter that ignores the signal must remain disabled. A timeout still leaves provider outcome potentially ambiguous; durable idempotency reconciliation is required before retrying.

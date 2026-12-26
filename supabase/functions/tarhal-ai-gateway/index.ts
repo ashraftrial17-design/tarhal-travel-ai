@@ -16,9 +16,9 @@ type GatewayInput = {
 type AuthenticatedUser = { id: string };
 
 type Dependencies = {
-  authenticate: (request: Request) => Promise<AuthenticatedUser | null>;
-  authorize: (user: AuthenticatedUser, input: GatewayInput) => Promise<boolean>;
-  execute: (user: AuthenticatedUser, input: GatewayInput) => Promise<Response>;
+  authenticate: (request: Request, signal: AbortSignal) => Promise<AuthenticatedUser | null>;
+  authorize: (user: AuthenticatedUser, input: GatewayInput, signal: AbortSignal) => Promise<boolean>;
+  execute: (user: AuthenticatedUser, input: GatewayInput, signal: AbortSignal) => Promise<Response>;
   allowedOrigins: Set<string>;
 };
 
@@ -84,38 +84,94 @@ function secureResponse(response: Response, origin?: string): Response {
   });
 }
 
-async function withTimeout<T>(
-  operation: Promise<T>,
-  timeoutMs: number,
-): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    return await Promise.race([
-      operation,
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(
-          () => reject(new Error("Operation timed out")),
-          timeoutMs,
-        );
-      }),
-    ]);
-  } finally {
-    if (timer !== undefined) clearTimeout(timer);
+class GatewayTimeoutError extends Error {
+  constructor() {
+    super("Gateway operation timed out");
+    this.name = "GatewayTimeoutError";
   }
 }
 
-async function readBodyLimited(
+class GatewayAbortError extends Error {
+  constructor() {
+    super("Gateway operation was aborted");
+    this.name = "GatewayAbortError";
+  }
+}
+
+/**
+ * Cooperative cancellation: the dependency MUST pass this signal to every
+ * cancellable operation (especially fetch/body reads). A timeout cannot
+ * forcibly stop code that ignores AbortSignal.
+ */
+export async function withTimeout<T>(
+  operation: (signal: AbortSignal) => Promise<T>,
+  timeoutMs: number,
+  parentSignal?: AbortSignal,
+): Promise<T> {
+  const controller = new AbortController();
+  return await new Promise<T>((resolve, reject) => {
+    let settled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const cleanup = () => {
+      if (timer !== undefined) clearTimeout(timer);
+      parentSignal?.removeEventListener("abort", onParentAbort);
+    };
+    const finish = (callback: () => void) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      callback();
+    };
+    const onParentAbort = () => {
+      controller.abort(parentSignal?.reason);
+      finish(() => reject(new GatewayAbortError()));
+    };
+
+    if (parentSignal?.aborted) {
+      onParentAbort();
+      return;
+    }
+    parentSignal?.addEventListener("abort", onParentAbort, { once: true });
+    timer = setTimeout(() => {
+      controller.abort(new GatewayTimeoutError());
+      finish(() => reject(new GatewayTimeoutError()));
+    }, timeoutMs);
+
+    // Attach both handlers immediately so a late rejection after timeout is
+    // observed and cannot become an unhandled rejection.
+    Promise.resolve()
+      .then(() => operation(controller.signal))
+      .then(
+        (value) => finish(() => resolve(value)),
+        (error) => finish(() => reject(error)),
+      );
+  });
+}
+
+export async function readBodyLimited(
   request: Request,
   maxBytes: number,
+  signal?: AbortSignal,
 ): Promise<
   { kind: "ok"; text: string } | { kind: "too_large" } | { kind: "invalid" }
 > {
   const reader = request.body?.getReader();
   if (!reader) return { kind: "ok", text: "" };
+  const cancelReader = () => {
+    // Do not await cancellation from the abort event; it must unblock read().
+    void reader.cancel(signal?.reason).catch(() => {});
+  };
+  if (signal?.aborted) {
+    cancelReader();
+    return { kind: "invalid" };
+  }
+  signal?.addEventListener("abort", cancelReader, { once: true });
   const chunks: Uint8Array[] = [];
   let total = 0;
   try {
     while (true) {
+      if (signal?.aborted) return { kind: "invalid" };
       const { done, value } = await reader.read();
       if (done) break;
       total += value.byteLength;
@@ -127,6 +183,8 @@ async function readBodyLimited(
     }
   } catch {
     return { kind: "invalid" };
+  } finally {
+    signal?.removeEventListener("abort", cancelReader);
   }
   const bytes = new Uint8Array(total);
   let offset = 0;
@@ -235,7 +293,11 @@ export function createHandler(deps: Dependencies) {
 
     let user: AuthenticatedUser | null;
     try {
-      user = await withTimeout(deps.authenticate(request), AUTH_TIMEOUT_MS);
+      user = await withTimeout(
+        (signal) => deps.authenticate(request, signal),
+        AUTH_TIMEOUT_MS,
+        request.signal,
+      );
     } catch {
       return json({ error: "AUTH_SERVICE_UNAVAILABLE" }, 503, origin);
     }
@@ -244,8 +306,9 @@ export function createHandler(deps: Dependencies) {
     let bodyRead: Awaited<ReturnType<typeof readBodyLimited>>;
     try {
       bodyRead = await withTimeout(
-        readBodyLimited(request, MAX_BODY_BYTES),
+        (signal) => readBodyLimited(request, MAX_BODY_BYTES, signal),
         BODY_READ_TIMEOUT_MS,
+        request.signal,
       );
     } catch {
       return json({ error: "REQUEST_BODY_TIMEOUT" }, 408, origin);
@@ -272,8 +335,9 @@ export function createHandler(deps: Dependencies) {
     try {
       if (
         !await withTimeout(
-          deps.authorize(user, input),
+          (signal) => deps.authorize(user, input, signal),
           AUTHORIZATION_TIMEOUT_MS,
+          request.signal,
         )
       ) {
         return json({ error: "GATEWAY_POLICY_NOT_CONFIGURED" }, 503, origin);
@@ -284,7 +348,11 @@ export function createHandler(deps: Dependencies) {
 
     try {
       return secureResponse(
-        await withTimeout(deps.execute(user, input), EXECUTION_TIMEOUT_MS),
+        await withTimeout(
+          (signal) => deps.execute(user, input, signal),
+          EXECUTION_TIMEOUT_MS,
+          request.signal,
+        ),
         origin,
       );
     } catch {
@@ -296,6 +364,7 @@ export function createHandler(deps: Dependencies) {
 
 async function authenticateWithSupabase(
   request: Request,
+  signal: AbortSignal,
 ): Promise<AuthenticatedUser | null> {
   const authorization = request.headers.get("authorization");
   const match = authorization?.match(/^Bearer\s+(.+)$/i);
@@ -324,7 +393,7 @@ async function authenticateWithSupabase(
       apikey: publishableKey,
       authorization: `Bearer ${match[1]}`,
     },
-    signal: AbortSignal.timeout(5_000),
+    signal,
   });
   if (response.status === 401 || response.status === 403) return null;
   if (!response.ok) {

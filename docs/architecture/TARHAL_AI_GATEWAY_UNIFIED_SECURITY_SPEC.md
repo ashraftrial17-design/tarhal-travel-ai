@@ -3,7 +3,7 @@
 Status: approved documentation baseline; implementation remains gated where it requires database, project activation, secrets, provider contracts, or paid services.
 Repository: `ashraftrial17-design/tarhal-travel-ai`
 Branch: `feature/tarhal-ai-gateway`
-Last aligned with implementation: `8a3e83f016d410678ad9f04459952f355b6b895c`
+Last aligned with implementation: cancellation-hardening update in PR #25 (see current branch head)
 
 ## 1. Purpose and non-negotiable boundaries
 
@@ -145,8 +145,8 @@ Implemented and CI-verified at the latest source-only checkpoint:
 - Android-side transport-neutral gateway contract now requires organization and branch context selectors; in-process smart routing remains a client preference layer only.
 - Android router ignores caller-supplied sensitivity flags as security decisions. It does not classify, redact or authorize external processing; those mandatory checks belong to the trusted server.
 - Server Edge Function validates organization/branch selector UUID shape and passes them to the authorization dependency. The current production dependency still denies execution; membership and branch access are not yet resolved.
-- Declared Content-Length is validated before Auth, streamed body limits remain enforced, and body/auth/authorization/execution operations have bounded timeouts.
-- Deno formatting, type checks and security tests pass for the latest server source checkpoint. Android unit tests and APK build must be confirmed against the latest commit before claiming completion.
+- Declared Content-Length is validated before Auth and streamed body limits remain enforced. Body reading, authentication, authorization and execution use bounded deadlines with cooperative AbortSignal propagation; the request reader is cancelled on abort. Every dependency/provider adapter must honor the supplied signal. JavaScript cannot forcibly stop a dependency that ignores cancellation.
+- Deno formatting, type checks and security tests must be rerun against the current branch head after the cancellation-hardening change. Android unit tests and APK build must also be confirmed against the latest commit before claiming completion.
 
 Not implemented:
 - Real organization/branch membership authorization; the current authorization dependency denies execution.
@@ -194,3 +194,13 @@ The gateway is not complete until all of the following are evidenced:
 - Production rollout separately approved.
 
 No claim of completion may be based on documentation, mocks, local tests or a successful build alone.
+
+
+## 13. Timeout and cancellation contract (implementation requirement)
+
+- Every bounded gateway operation is invoked through a factory that receives an AbortSignal; passing a pre-started Promise to a timeout wrapper is prohibited because it cannot be cancelled.
+- On deadline expiry, the gateway aborts the operation signal before returning the safe timeout response. A disconnected/cancelled incoming request propagates cancellation to the active dependency.
+- The request-body reader registers an abort handler that calls reader.cancel(), so a stalled stream is actively closed instead of being left reading after the handler returns.
+- Authentication, authorization and execution dependencies must pass the received signal to fetch, stream reads and any other cancellable downstream operation. Provider adapters must do the same for upstream requests and response-body consumption.
+- AbortSignal is cooperative, not a hard process kill. A dependency that ignores the signal may continue running; such an adapter is non-compliant and must not be enabled. Tests must prove cancellation for every concrete adapter before activation.
+- A timeout does not prove that an upstream provider did not receive or process a request. The durable idempotency and ambiguous-outcome reconciliation rules in sections 3 and 7 still apply; do not blindly retry an ambiguous provider attempt.

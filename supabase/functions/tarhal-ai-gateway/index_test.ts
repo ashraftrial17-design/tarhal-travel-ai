@@ -450,3 +450,73 @@ Deno.test("maps provider dependency exceptions to safe no-store responses", asyn
     throw new Error("Provider error response is missing security headers");
   }
 });
+
+
+Deno.test("withTimeout aborts the underlying cancellable operation at its deadline", async () => {
+  let observedAbort = false;
+  let operationSettled = false;
+  try {
+    await withTimeout((signal) => new Promise<void>((_resolve, reject) => {
+      signal.addEventListener("abort", () => {
+        observedAbort = true;
+        operationSettled = true;
+        reject(signal.reason);
+      }, { once: true });
+    }), 5);
+    throw new Error("Expected the operation to time out");
+  } catch (error) {
+    if (!(error instanceof Error) || error.name !== "GatewayTimeoutError") {
+      throw error;
+    }
+  }
+  if (!observedAbort || !operationSettled) {
+    throw new Error("Timeout must abort and settle the cancellable operation");
+  }
+});
+
+Deno.test("request cancellation propagates to the active execution dependency", async () => {
+  const controller = new AbortController();
+  let observedAbort = false;
+  const handler = makeHandler({
+    execute: (_user, _input, signal) => new Promise<Response>((_resolve, reject) => {
+      signal.addEventListener("abort", () => {
+        observedAbort = true;
+        reject(new Error("cancelled"));
+      }, { once: true });
+    }),
+  });
+  const responsePromise = handler(new Request("https://edge.test", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(validBody),
+    signal: controller.signal,
+  }));
+  await Promise.resolve();
+  await Promise.resolve();
+  controller.abort();
+  const response = await responsePromise;
+  if (!observedAbort || response.status !== 503) {
+    throw new Error("Client abort must propagate to execution and fail safely");
+  }
+});
+
+Deno.test("body reader is cancelled when its AbortSignal fires", async () => {
+  const controller = new AbortController();
+  let cancelled = false;
+  const stream = new ReadableStream<Uint8Array>({
+    pull() {
+      return new Promise<void>(() => {});
+    },
+    cancel() {
+      cancelled = true;
+    },
+  });
+  const request = new Request("https://edge.test", { method: "POST", body: stream, duplex: "half" } as RequestInit);
+  const read = readBodyLimited(request, MAX_BODY_BYTES, controller.signal);
+  await Promise.resolve();
+  controller.abort();
+  const result = await read;
+  if (!cancelled || result.kind !== "invalid") {
+    throw new Error("Abort must cancel the request body stream");
+  }
+});
