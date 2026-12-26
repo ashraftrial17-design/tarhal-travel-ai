@@ -1,4 +1,4 @@
-import { createHandler } from "./index.ts";
+import { createHandler, readBodyLimited, withTimeout } from "./index.ts";
 
 const validBody = {
   task: "GENERAL_CHAT",
@@ -451,7 +451,6 @@ Deno.test("maps provider dependency exceptions to safe no-store responses", asyn
   }
 });
 
-
 Deno.test("withTimeout aborts the underlying cancellable operation at its deadline", async () => {
   let observedAbort = false;
   let operationSettled = false;
@@ -485,9 +484,14 @@ Deno.test("withTimeout aborts the underlying cancellable operation at its deadli
 Deno.test("request cancellation propagates to the active execution dependency", async () => {
   const controller = new AbortController();
   let observedAbort = false;
+  let markExecutionStarted!: () => void;
+  const executionStarted = new Promise<void>((resolve) => {
+    markExecutionStarted = resolve;
+  });
   const handler = makeHandler({
     execute: (_user, _input, signal) =>
       new Promise<Response>((_resolve, reject) => {
+        markExecutionStarted();
         signal.addEventListener(
           "abort",
           () => {
@@ -506,8 +510,7 @@ Deno.test("request cancellation propagates to the active execution dependency", 
       signal: controller.signal,
     }),
   );
-  await Promise.resolve();
-  await Promise.resolve();
+  await executionStarted;
   controller.abort();
   const response = await responsePromise;
   if (!observedAbort || response.status !== 503) {
@@ -530,7 +533,7 @@ Deno.test("body reader is cancelled when its AbortSignal fires", async () => {
     "https://edge.test",
     { method: "POST", body: stream, duplex: "half" } as RequestInit,
   );
-  const read = readBodyLimited(request, MAX_BODY_BYTES, controller.signal);
+  const read = readBodyLimited(request, 32 * 1024, controller.signal);
   await Promise.resolve();
   controller.abort();
   const result = await read;
