@@ -6,6 +6,7 @@ import com.tirhal.ai.data.settings.domain.SettingScope
 import com.tirhal.ai.data.settings.domain.SettingValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.lerp
 import java.math.BigDecimal
 
 internal val AppearanceThemeModeDefinition = SettingDefinition(
@@ -55,6 +56,11 @@ internal fun contrastingContentColor(background: Color): Color {
 
 internal fun hasAccessibleBrandContrast(background: Color, minimumRatio: Float = 4.5f): Boolean =
     contrastRatio(contrastingContentColor(background), background) >= minimumRatio
+
+/** Keeps the Material primary container visually related to the selected brand color. */
+internal fun brandPrimaryContainer(brandPrimary: Color, darkTheme: Boolean): Color =
+    if (darkTheme) lerp(brandPrimary, Color.Black, 0.55f)
+    else lerp(brandPrimary, Color.White, 0.88f)
 
 private fun contrastRatio(first: Color, second: Color): Float {
     val firstLuminance = first.luminance()
