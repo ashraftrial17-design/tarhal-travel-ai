@@ -14,12 +14,15 @@ interface TarhalAiGatewayClient {
 data class AiGatewayRequest(
     val task: AiTask,
     val prompt: String,
+    /** Context selectors only; the trusted gateway must validate membership and branch access. */
+    val organizationId: String,
+    val branchId: String,
     val conversationId: String? = null,
     /** Stable across retries of the same logical operation. */
     val idempotencyKey: String,
-    /** Caller-side hint only; a trusted server must independently inspect/classify and redact. */
+    /** Untrusted UI hint only; never a security decision or proof of redaction. */
     val sensitiveDataRedacted: Boolean = false,
-    /** Caller-side classification hint; never trust this flag as the server security boundary. */
+    /** Untrusted UI hint only; the server independently classifies and enforces data policy. */
     val containsSensitiveData: Boolean = false
 )
 

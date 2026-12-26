@@ -95,18 +95,17 @@ class TarhalAiSmartRouterTest {
     }
 
     @Test
-    fun sensitiveDataRequiresRedactionForExternalProvider() {
+    fun untrustedSensitivityHintsDoNotActAsClientSecurityBoundary() {
         val external = FakeProvider(descriptor(providerId = "external"))
-        val sensitiveRequest = request.copy(containsSensitiveData = true, sensitiveDataRedacted = false)
+        val requestWithUntrustedHint = request.copy(containsSensitiveData = true, sensitiveDataRedacted = false)
 
-        val error = runCatching {
-            runSuspend {
-                TarhalAiSmartRouter().generate(sensitiveRequest, listOf(external), AiRoutingPolicy())
-            }
-        }.exceptionOrNull()
+        val result = runSuspend {
+            TarhalAiSmartRouter().generate(requestWithUntrustedHint, listOf(external), AiRoutingPolicy())
+        }
 
-        assertTrue(error is AiGatewayException.SensitiveDataBlocked)
-        assertEquals(0, external.calls)
+        assertEquals("external", result.routing.providerId)
+        assertEquals(1, external.calls)
+        // Production server policy must independently classify/redact and deny unsafe content.
     }
 
     @Test
@@ -203,18 +202,19 @@ class TarhalAiSmartRouterTest {
     }
 
     @Test
-    fun sensitiveRequestCanUseExplicitlyApprovedLocalProvider() {
-        val local = FakeProvider(
-            descriptor(providerId = "local", pricing = AiProviderPricing.LOCAL).copy(acceptsSensitiveData = true)
-        )
+    fun callerSensitivityFlagsDoNotOverrideClientProviderPreferences() {
+        val local = FakeProvider(descriptor(providerId = "local", pricing = AiProviderPricing.LOCAL))
+        val external = FakeProvider(descriptor(providerId = "external", priority = 2))
         val sensitiveRequest = request.copy(containsSensitiveData = true, sensitiveDataRedacted = false)
 
         val result = runSuspend {
-            TarhalAiSmartRouter().generate(sensitiveRequest, listOf(local), AiRoutingPolicy())
+            TarhalAiSmartRouter().generate(sensitiveRequest, listOf(local, external), AiRoutingPolicy())
         }
 
         assertEquals("local", result.routing.providerId)
         assertEquals(1, local.calls)
+        assertEquals(0, external.calls)
+        // Local-first is a client preference, not a server-enforced security guarantee.
     }
 
     @Test

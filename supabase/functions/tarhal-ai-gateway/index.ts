@@ -8,6 +8,8 @@ type GatewayInput = {
   task: AiTask;
   prompt: string;
   idempotencyKey: string;
+  organizationId: string;
+  branchId: string;
   conversationId?: string;
 };
 
@@ -29,6 +31,11 @@ const TASKS = new Set<AiTask>([
 const MAX_BODY_BYTES = 32 * 1024;
 const MAX_PROMPT_CHARS = 12_000;
 const IDEMPOTENCY_PATTERN = /^[A-Za-z0-9._:-]{8,128}$/;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const AUTH_TIMEOUT_MS = 6_000;
+const AUTHORIZATION_TIMEOUT_MS = 5_000;
+const EXECUTION_TIMEOUT_MS = 20_000;
+const BODY_READ_TIMEOUT_MS = 10_000;
 
 function json(
   body: Record<string, unknown>,
@@ -74,6 +81,20 @@ function secureResponse(response: Response, origin?: string): Response {
     statusText: response.statusText,
     headers,
   });
+}
+
+async function withTimeout<T>(operation: Promise<T>, timeoutMs: number): Promise<T> {
+  let timer: number | undefined;
+  try {
+    return await Promise.race([
+      operation,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("Operation timed out")), timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
 }
 
 async function readBodyLimited(
@@ -123,6 +144,8 @@ function parseInput(value: unknown): GatewayInput | null {
     "task",
     "prompt",
     "idempotencyKey",
+    "organizationId",
+    "branchId",
     "conversationId",
   ]);
   if (Object.keys(body).some((key) => !allowedKeys.has(key))) return null;
@@ -142,6 +165,12 @@ function parseInput(value: unknown): GatewayInput | null {
     return null;
   }
   if (
+    typeof body.organizationId !== "string" || !UUID_PATTERN.test(body.organizationId) ||
+    typeof body.branchId !== "string" || !UUID_PATTERN.test(body.branchId)
+  ) {
+    return null;
+  }
+  if (
     body.conversationId !== undefined &&
     (typeof body.conversationId !== "string" ||
       body.conversationId.length > 128)
@@ -153,6 +182,8 @@ function parseInput(value: unknown): GatewayInput | null {
     task: body.task as AiTask,
     prompt: body.prompt,
     idempotencyKey: body.idempotencyKey,
+    organizationId: body.organizationId,
+    branchId: body.branchId,
     ...(typeof body.conversationId === "string"
       ? { conversationId: body.conversationId }
       : {}),
@@ -180,21 +211,24 @@ export function createHandler(deps: Dependencies) {
       return json({ error: "UNSUPPORTED_MEDIA_TYPE" }, 415, origin);
     }
 
-    let user: AuthenticatedUser | null;
+    // Reject malformed or oversized declared lengths before making an auth request.
+    const rawLength = request.headers.get("content-length");
+    if (rawLength !== null) {
+      if (!/^\\d+$/.test(rawLength)) {
+        return json({ error: "INVALID_CONTENT_LENGTH" }, 400, origin);
+      }
+      const declaredLength = Number(rawLength);
+      if (!Number.isSafeInteger(declaredLength) || declaredLength > MAX_BODY_BYTES) {
+        return json({ error: "PAYLOAD_TOO_LARGE" }, 413, origin);
+      }
+    }
+
+    let bodyRead: Awaited<ReturnType<typeof readBodyLimited>>;
     try {
-      user = await deps.authenticate(request);
+      bodyRead = await withTimeout(readBodyLimited(request, MAX_BODY_BYTES), BODY_READ_TIMEOUT_MS);
     } catch {
-      // Authentication infrastructure failures are unavailable, not invalid credentials.
-      return json({ error: "AUTH_SERVICE_UNAVAILABLE" }, 503, origin);
+      return json({ error: "REQUEST_BODY_TIMEOUT" }, 408, origin);
     }
-    if (!user) return json({ error: "UNAUTHORIZED" }, 401, origin);
-
-    const declaredLength = Number(request.headers.get("content-length") ?? "0");
-    if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) {
-      return json({ error: "PAYLOAD_TOO_LARGE" }, 413, origin);
-    }
-
-    const bodyRead = await readBodyLimited(request, MAX_BODY_BYTES);
     if (bodyRead.kind === "too_large") {
       return json({ error: "PAYLOAD_TOO_LARGE" }, 413, origin);
     }
@@ -211,10 +245,19 @@ export function createHandler(deps: Dependencies) {
     const input = parseInput(parsed);
     if (!input) return json({ error: "INVALID_REQUEST" }, 400, origin);
 
+    let user: AuthenticatedUser | null;
+    try {
+      user = await withTimeout(deps.authenticate(request), AUTH_TIMEOUT_MS);
+    } catch {
+      return json({ error: "AUTH_SERVICE_UNAVAILABLE" }, 503, origin);
+    }
+    if (!user) return json({ error: "UNAUTHORIZED" }, 401, origin);
+
+    // IDs select a context only; the trusted authorization dependency must verify membership and branch scope.
     // Authorization failures must deny execution, including dependency errors.
     // Never let an authorization backend exception become an implicit allow.
     try {
-      if (!await deps.authorize(user, input)) {
+      if (!await withTimeout(deps.authorize(user, input), AUTHORIZATION_TIMEOUT_MS)) {
         return json({ error: "GATEWAY_POLICY_NOT_CONFIGURED" }, 503, origin);
       }
     } catch {
@@ -222,7 +265,7 @@ export function createHandler(deps: Dependencies) {
     }
 
     try {
-      return secureResponse(await deps.execute(user, input), origin);
+      return secureResponse(await withTimeout(deps.execute(user, input), EXECUTION_TIMEOUT_MS), origin);
     } catch {
       // Do not leak provider errors, prompt contents, tokens, or stack traces.
       return json({ error: "GATEWAY_TEMPORARILY_UNAVAILABLE" }, 503, origin);

@@ -47,8 +47,10 @@ interface AiGatewayObserver {
 object NoOpAiGatewayObserver : AiGatewayObserver
 
 /**
- * Deterministic, bounded routing policy. This is an in-process foundation only:
- * it does not perform networking, persist quotas, or hold provider credentials.
+ * Deterministic, bounded client-side routing preference only. This is not a security boundary:
+ * caller-supplied sensitivity flags are untrusted and cannot authorize or block external processing.
+ * The gateway must independently classify/redact content and enforce mandatory server policy.
+ * This class does not perform networking, persist quotas, or hold provider credentials.
  */
 class TarhalAiSmartRouter(
     private val observer: AiGatewayObserver = NoOpAiGatewayObserver
@@ -69,9 +71,6 @@ class TarhalAiSmartRouter(
             .toList()
 
         if (policyCandidates.isEmpty()) {
-            if (request.containsSensitiveData && !request.sensitiveDataRedacted) {
-                throw AiGatewayException.SensitiveDataBlocked()
-            }
             val paidNeedsConsent = providers.any {
                 val descriptor = it.descriptor
                 descriptor.enabled &&
@@ -160,10 +159,8 @@ class TarhalAiSmartRouter(
             (!policy.consent.allowPaidProviders ||
                 descriptor.providerId !in policy.consent.approvedPaidProviderIds)
         ) return false
-        if (request.containsSensitiveData) {
-            if (descriptor.isLocal) return descriptor.acceptsSensitiveData
-            return request.sensitiveDataRedacted
-        }
+        // Sensitivity hints are deliberately ignored here. Only the trusted server may
+        // decide whether content is safe for an external provider.
         return true
     }
 }
