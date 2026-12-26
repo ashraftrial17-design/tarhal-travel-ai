@@ -46,6 +46,37 @@ function json(body: Record<string, unknown>, status: number, origin?: string): R
   return new Response(status === 204 ? null : JSON.stringify(body), { status, headers });
 }
 
+async function readBodyLimited(
+  request: Request,
+  maxBytes: number,
+): Promise<{ kind: "ok"; text: string } | { kind: "too_large" } | { kind: "invalid" }> {
+  const reader = request.body?.getReader();
+  if (!reader) return { kind: "ok", text: "" };
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        return { kind: "too_large" };
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return { kind: "invalid" };
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return { kind: "ok", text: new TextDecoder().decode(bytes) };
+}
+
 function parseInput(value: unknown): GatewayInput | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const body = value as Record<string, unknown>;
@@ -91,15 +122,14 @@ export function createHandler(deps: Dependencies) {
       return json({ error: "PAYLOAD_TOO_LARGE" }, 413, origin);
     }
 
-    let rawBody: string;
-    try {
-      rawBody = await request.text();
-    } catch {
-      return json({ error: "INVALID_BODY" }, 400, origin);
-    }
-    if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) {
+    const bodyRead = await readBodyLimited(request, MAX_BODY_BYTES);
+    if (bodyRead.kind === "too_large") {
       return json({ error: "PAYLOAD_TOO_LARGE" }, 413, origin);
     }
+    if (bodyRead.kind === "invalid") {
+      return json({ error: "INVALID_BODY" }, 400, origin);
+    }
+    const rawBody = bodyRead.text;
 
     let parsed: unknown;
     try {
