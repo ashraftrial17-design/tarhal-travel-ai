@@ -76,6 +76,9 @@ class TarhalAiSmartRouter(
             .toList()
 
         if (policyCandidates.isEmpty()) {
+            if (request.containsSensitiveData && !request.sensitiveDataRedacted) {
+                throw AiGatewayException.SensitiveDataBlocked()
+            }
             val paidNeedsConsent = providers.any {
                 val descriptor = it.descriptor
                 descriptor.enabled &&
@@ -85,9 +88,6 @@ class TarhalAiSmartRouter(
                         descriptor.providerId !in policy.consent.approvedPaidProviderIds)
             }
             if (paidNeedsConsent) throw AiGatewayException.ConsentRequired()
-            if (request.containsSensitiveData && !request.sensitiveDataRedacted) {
-                throw AiGatewayException.SensitiveDataBlocked()
-            }
             throw AiGatewayException.NoEligibleProvider()
         }
 
