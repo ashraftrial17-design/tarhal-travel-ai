@@ -38,28 +38,6 @@ data class AiRoutingPolicy(
 
 interface AiProviderAdapter {
     val descriptor: AiProviderDescriptor
-    suspend fun generate(request: AiGatewayRequest): AiProviderResponse
-}
-
-data class AiProviderResponse(
-    val text: String,
-    val usage: AiUsage? = null
-)
-
-interface AiGatewayObserver {
-    fun onProviderAttempt(providerId: String, attempt: Int) = Unit
-    fun onFallback(providerId: String, reason: AiFallbackReason) = Unit
-}
-
-object NoOpAiGatewayObserver : AiGatewayObserver
-
-/**
- * Deterministic, bounded routing policy. This is an in-process foundation only:
- * it does not perform networking, persist quotas, or hold provider credentials.
- */
-class TarhalAiSmartRouter(
-    private val observer: AiGatewayObserver = NoOpAiGatewayObserver
-) {
     suspend fun generate(
         request: AiGatewayRequest,
         providers: List<AiProviderAdapter>,
@@ -68,41 +46,60 @@ class TarhalAiSmartRouter(
         if (request.idempotencyKey.isBlank()) {
             throw AiGatewayException.InvalidRequest()
         }
-        if (request.containsSensitiveData && !request.sensitiveDataRedacted &&
-            providers.none { it.descriptor.isLocal && it.descriptor.acceptsSensitiveData }
-        ) {
-            throw AiGatewayException.SensitiveDataBlocked()
-        }
 
-        val candidates = providers
+        val policyCandidates = providers
             .asSequence()
-            .filter { isEligible(it.descriptor, request, policy) }
+            .filter { isPolicyEligible(it.descriptor, request, policy) }
             .sortedWith(compareBy<AiProviderAdapter> { it.descriptor.priority }.thenBy { it.descriptor.providerId })
-            .take(policy.maxAttempts)
             .toList()
 
-        if (candidates.isEmpty()) {
-            if (providers.any { it.descriptor.pricing == AiProviderPricing.PAID && it.descriptor.enabled } &&
-                !policy.consent.allowPaidProviders
-            ) {
-                throw AiGatewayException.ConsentRequired()
+        if (policyCandidates.isEmpty()) {
+            val paidNeedsConsent = providers.any {
+                val descriptor = it.descriptor
+                descriptor.enabled &&
+                    descriptor.pricing == AiProviderPricing.PAID &&
+                    request.task in descriptor.supportedTasks &&
+                    (!policy.consent.allowPaidProviders ||
+                        descriptor.providerId !in policy.consent.approvedPaidProviderIds)
+            }
+            if (paidNeedsConsent) throw AiGatewayException.ConsentRequired()
+            if (request.containsSensitiveData && !request.sensitiveDataRedacted) {
+                throw AiGatewayException.SensitiveDataBlocked()
             }
             throw AiGatewayException.NoEligibleProvider()
         }
 
-        var lastRetryReason: AiFallbackReason? = null
+        val firstPolicyCandidate = policyCandidates.first()
+        val initialFallbackReason = when {
+            !firstPolicyCandidate.healthy -> AiFallbackReason.PROVIDER_UNAVAILABLE
+            !firstPolicyCandidate.quotaAvailable -> AiFallbackReason.QUOTA_EXHAUSTED
+            else -> null
+        }
+        val candidates = policyCandidates
+            .filter { it.descriptor.healthy && it.descriptor.quotaAvailable }
+            .take(policy.maxAttempts)
+
+        if (candidates.isEmpty()) {
+            throw AiGatewayException.TemporarilyUnavailable()
+        }
+        if (initialFallbackReason != null) {
+            observer.onFallback(firstPolicyCandidate.descriptor.providerId, initialFallbackReason)
+        }
+
+        var lastRetryReason: AiFallbackReason? = initialFallbackReason
         candidates.forEachIndexed { index, adapter ->
             val attempt = index + 1
             observer.onProviderAttempt(adapter.descriptor.providerId, attempt)
             try {
                 val response = adapter.generate(request)
+                val usedFallback = index > 0 || initialFallbackReason != null
                 return AiGatewayResult(
                     text = response.text,
                     routing = AiRoutingMetadata(
                         providerId = adapter.descriptor.providerId,
                         modelId = adapter.descriptor.modelId,
-                        usedFallback = index > 0,
-                        fallbackReason = if (index > 0) lastRetryReason else null,
+                        usedFallback = usedFallback,
+                        fallbackReason = if (usedFallback) lastRetryReason else null,
                         usage = response.usage
                     )
                 )
@@ -122,12 +119,12 @@ class TarhalAiSmartRouter(
         throw AiGatewayException.TemporarilyUnavailable()
     }
 
-    private fun isEligible(
+    private fun isPolicyEligible(
         descriptor: AiProviderDescriptor,
         request: AiGatewayRequest,
         policy: AiRoutingPolicy
     ): Boolean {
-        if (!descriptor.enabled || !descriptor.healthy || !descriptor.quotaAvailable) return false
+        if (!descriptor.enabled) return false
         if (request.task !in descriptor.supportedTasks) return false
         if (!descriptor.isLocal && !policy.allowExternalProviders) return false
         if (descriptor.pricing == AiProviderPricing.PAID &&
