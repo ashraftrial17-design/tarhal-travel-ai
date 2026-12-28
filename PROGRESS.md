@@ -6,27 +6,29 @@
 
 ## Current status
 - Repository: ashraftrial17-design/tarhal-travel-ai.
-- Integration base: integration/tarhal-unified-platform.
-- Active work branch: integration/tarhal-batch-implementation.
-- PR #26 is an open draft against the integration branch; not merged.
-- CSV encoder exists at app/src/main/java/com/tirhal/ai/export/CsvEncoder.kt and is used by ReportsAnalyticsScreen; unit tests cover UTF-8 BOM, Arabic text, quotes, commas, and multiline fields.
-- PR #26 head currently reports mergeable=true, but GitHub Actions runs and combined status returned no entries; CI and Android build remain unverified.
-- PR #23 (export branding) is an open draft targeting Main. Its diff adds the unchanged official logo with SHA-256 validation, embeds it in JSON backup metadata, and changes CSV report delivery to a ZIP bundle containing CSV, logo, and manifest.
-- PR #24 (settings center) is an open draft targeting Main. Its feature branch has 59 commits ahead and 7 behind the integration branch; do not retarget/merge without history and conflict reconciliation.
-- PR #23 and PR #24 both modify SettingsScreen; PR #23 and PR #26 both modify ReportsAnalyticsScreen; PR #24 modifies Theme.kt. Reconcile overlapping files manually, not by blind merge.
-- PR #24's current UI states preferences are device-local. Theme mode, primary color, and font scale are applied; button scale is saved and previewed only, not applied globally.
-- Current integration branch Manifest has allowBackup=false and backup XML excludes app data domains. This blocks Android Auto Backup/device transfer; retain only after a separate safe recovery design is implemented.
-- No notification/WorkManager/AlarmManager implementation was found by code search on the repository default branch; verify feature branches before concluding it is absent everywhere.
-- No changes to Main, Supabase, schema, migrations, or financial records in this batch.
+- Stable integration line: integration/tarhal-unified-platform.
+- Previous implementation line: integration/tarhal-batch-implementation.
+- New isolated reconciliation branch: integration/safe-reconciliation-20261228, created from the exact head of integration/tarhal-batch-implementation (4f4c3c8606910bc7a85e8d620b6509575e1320b6).
+- This branch is a safety workspace only; no feature changes have been transplanted yet.
+- PR #23 (branding), PR #24 (settings), and PR #26 (CSV) remain open drafts; none was merged or retargeted.
+- PR #23 feature diff: branding helper with SHA-256 logo validation, JSON backup metadata, ZIP containing CSV/logo/manifest, resource and tests/docs.
+- PR #24 feature diff: DataStore settings architecture, theme/appearance controls, tests, dependency updates and workflow changes; branch diverges significantly and includes 59 commits ahead and 15 behind the current batch branch.
+- PR #26 adds an RFC-4180-style UTF-8 CSV encoder and tests; its ReportsAnalyticsScreen changes overlap with PR #23.
+- PR #23 and #24 both change SettingsScreen; PR #23 and #26 both change ReportsAnalyticsScreen. Port these files by manual composition, not whole-file replacement.
+- Existing branch Android Manifest disables Auto Backup and backup XML excludes app data domains. Do not relax these until a verified encrypted backup/restore design exists.
+- CI and Android build for the relevant PR heads have not been verified in this session.
+- No Main, Supabase, schema, migration, or financial data changes have been made.
 
 ## Key decisions and rationale
-- Keep implementation on integration/feature branches; never merge to Main without explicit approval.
+- Keep all work on integration/feature branches; do not merge to Main without explicit approval.
+- Never force-push or rewrite existing branch history.
+- Preserve all existing behavior; prefer additive, file-by-file integration with tests.
 - Do not change Supabase, schemas, migrations, or financial ledgers without separate review and approval.
 - AI assistant may read, analyze, and suggest; execution requires user approval.
 - Support multiple organizations and branches with organization/branch-scoped access.
-- Offline operations are supported, but financial posting/approval remains pending until authorized synchronization.
+- Offline financial posting/approval remains pending until authorized synchronization.
 - Financial model: accrual accounting, double-entry, USD base with SAR support; avoid floating-point money.
-- Preserve the approved original Tarhal logo unchanged; verify its SHA-256 before export.
+- Preserve the approved original Tarhal logo unchanged; verify SHA-256 before export.
 - Arabic RTL is primary; IBM Plex Sans Arabic is the selected UI font.
 - AI providers require capability-aware routing, quota tracking, and failover.
 - Backups must be encrypted, restorable, and recovery-tested; exports alone are not backups.
@@ -36,28 +38,24 @@
 - CLAUDE.md — requires reading and updating PROGRESS.md every session/task.
 - app/build.gradle.kts — Android build and release signing configuration.
 - .gitignore — ignores local build output and signing-secret files.
-- app/src/main/java/com/tirhal/ai/export/CsvEncoder.kt — reusable UTF-8 CSV encoder.
-- app/src/test/java/com/tirhal/ai/CsvEncoderTest.kt — CSV encoder unit tests.
-- app/src/main/java/com/tirhal/ai/ui/screens/ReportsAnalyticsScreen.kt — report CSV export integration.
-- app/src/main/java/com/tirhal/ai/ui/screens/SettingsScreen.kt — current settings and JSON export/import.
-- app/src/main/java/com/tirhal/ai/ui/theme/Theme.kt — current fixed light theme on active integration branch.
-- app/src/main/AndroidManifest.xml — Android components, backup and network flags.
-- app/src/main/res/xml/backup_rules.xml and data_extraction_rules.xml — current Android backup exclusions.
+- app/src/main/java/com/tirhal/ai/export/CsvEncoder.kt — UTF-8 CSV encoder from PR #26.
+- app/src/test/java/com/tirhal/ai/CsvEncoderTest.kt — CSV encoder tests from PR #26.
+- app/src/main/java/com/tirhal/ai/ui/screens/ReportsAnalyticsScreen.kt — shared integration point for CSV and branded export.
+- app/src/main/java/com/tirhal/ai/ui/screens/SettingsScreen.kt — shared integration point for JSON backup and settings.
+- app/src/main/java/com/tirhal/ai/ui/theme/Theme.kt — current theme; PR #24 proposes user-configurable appearance.
+- app/src/main/AndroidManifest.xml and app/src/main/res/xml/*backup* — current Android backup policy.
 
 ## Open issues and failed/unverified attempts
-- PR #26 CI, Android build, and unit tests have not been verified.
-- PR #23 and PR #24 target Main, not the approved integration branch; both are drafts and not merged.
-- PR #23 changes the user-facing CSV export to ZIP. This needs explicit UX acceptance and compatibility review before adoption.
-- PR #24's button-size setting is not globally applied; its preferences are device-local, not cross-device/account synchronized.
-- PR #24's feature branch diverges from integration (59 ahead, 7 behind); blind retargeting risks importing unrelated history.
-- PR #15 remains open and mergeable=false; PR #18 remains open. Review security/backup overlaps before any adoption.
-- Existing JSON export/import is not a complete encrypted backup and restore workflow.
-- Android backup exclusions and allowBackup=false need a deliberate decision after tested backup/restore exists.
-- Official-logo branding is not integrated into the active branch or verified across all export formats.
+- No feature commits have yet been copied into the new safety branch; branch creation is the only new code-host operation completed in this reconciliation step.
+- PR #23's ZIP export changes the user-facing format from CSV to ZIP; compatibility and user expectation need explicit acceptance.
+- PR #24's button-size preference was reported as preview-only, not globally applied.
+- PR #24's preferences are device-local; cross-device/account synchronization is not delivered.
+- PR #24's large divergence makes blind merge or PR retargeting unsafe.
+- PR #15 is reported mergeable=false; PR #18 also needs security/backup overlap review.
+- Existing JSON export/import is not a complete encrypted backup/restore workflow.
 - Notifications/events and scheduled reminders are not verified on the active branch.
-- Image/video studio and AI provider quota/failover routing are not implemented/verified on the active branch.
+- Image/video studio and AI provider quota/failover routing are not verified on the active branch.
 - Android/Web/Windows shared-data integration and end-to-end acceptance tests remain open.
-- GitHub OAuth/device sign-in previously had intermittent failures; later push succeeded. Do not repeat authentication troubleshooting unless it fails again.
 
 ## Next step
-Create a clean integration follow-up branch from the latest integration/tarhal-batch-implementation head. Port and reconcile PR #23 branding with the CSV encoder (preserving valid CSV semantics and clearly documenting ZIP packaging), then port PR #24 settings with a real globally applied button-size mechanism. Run Android unit tests/build and CI before adding notifications. Keep Main and Supabase untouched.
+Port PR #23's non-overlapping branding assets/helper/docs/tests into the safety branch, then manually reconcile ReportsAnalyticsScreen so CSV encoding and branded ZIP packaging coexist without losing fields or corrupting CSV. After that, port PR #24 settings files in dependency-aware batches, globally apply button sizing, and run Android tests/build before proceeding.
