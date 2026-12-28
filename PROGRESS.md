@@ -10,7 +10,9 @@
 - Active work branch: integration/tarhal-batch-implementation.
 - PR #26 is an open draft against the integration branch; not merged.
 - CSV encoder exists at app/src/main/java/com/tirhal/ai/export/CsvEncoder.kt and is used by ReportsAnalyticsScreen; unit tests cover UTF-8 BOM, Arabic text, quotes, commas, and multiline fields.
-- PR #26 head currently reports mergeable=true, but GitHub Actions runs and combined status returned no entries; CI and Android build remain unverified.
+- PR #26 had no check runs because android-apk.yml ran only for Main; the workflow now also covers PRs into integration/** (takes effect after push; not yet run).
+- Release signing now applies only when TARHAL_RELEASE_STORE_FILE is set (Android build not verified).
+- CSV encoder now neutralizes spreadsheet formulas. All 3 CsvEncoderTest tests pass using Gradle's bundled Kotlin 2.0.21 (language 1.9), not the project's Gradle build.
 - PR #23 (export branding) is an open draft targeting Main. Its diff adds the unchanged official logo with SHA-256 validation, embeds it in JSON backup metadata, and changes CSV report delivery to a ZIP bundle containing CSV, logo, and manifest.
 - PR #24 (settings center) is an open draft targeting Main. Its feature branch has 59 commits ahead and 7 behind the integration branch; do not retarget/merge without history and conflict reconciliation.
 - PR #23 and PR #24 both modify SettingsScreen; PR #23 and PR #26 both modify ReportsAnalyticsScreen; PR #24 modifies Theme.kt. Reconcile overlapping files manually, not by blind merge.
@@ -45,7 +47,9 @@
 - app/src/main/res/xml/backup_rules.xml and data_extraction_rules.xml — current Android backup exclusions.
 
 ## Open issues and failed/unverified attempts
-- PR #26 CI, Android build, and unit tests have not been verified.
+- PR #26 CI, Android build, and the full unit test suite have not been verified: the Claude cloud session cannot reach Google/Maven repositories.
+- Claude's GitHub access to this repository is read-only; local commits must be applied/pushed by the user or after installing the Claude GitHub App.
+- Booking amounts are stored and exported as Double, against the no-floating-point-money decision; changing it needs schema approval.
 - PR #23 and PR #24 target Main, not the approved integration branch; both are drafts and not merged.
 - PR #23 changes the user-facing CSV export to ZIP. This needs explicit UX acceptance and compatibility review before adoption.
 - PR #24's button-size setting is not globally applied; its preferences are device-local, not cross-device/account synchronized.
@@ -60,4 +64,4 @@
 - GitHub OAuth/device sign-in previously had intermittent failures; later push succeeded. Do not repeat authentication troubleshooting unless it fails again.
 
 ## Next step
-Create a clean integration follow-up branch from the latest integration/tarhal-batch-implementation head. Port and reconcile PR #23 branding with the CSV encoder (preserving valid CSV semantics and clearly documenting ZIP packaging), then port PR #24 settings with a real globally applied button-size mechanism. Run Android unit tests/build and CI before adding notifications. Keep Main and Supabase untouched.
+Push the local commits to integration/tarhal-batch-implementation and confirm the PR #26 Android workflow passes (tests, debug and release APK). Fix any failure. Only then create the follow-up branch, port PR #23 branding (ZIP packaging needs user acceptance) and PR #24 settings with globally applied button size. Keep Main and Supabase untouched.

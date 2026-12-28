@@ -4,7 +4,7 @@ on:
   push:
     branches: [ "Main", "stage-12-installable-debug-apk" ]
   pull_request:
-    branches: [ "Main" ]
+    branches: [ "Main", "integration/**" ]
   workflow_dispatch:
 
 jobs:
