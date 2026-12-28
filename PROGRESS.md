@@ -9,7 +9,8 @@
 - Stable integration line: integration/tarhal-unified-platform.
 - Previous implementation line: integration/tarhal-batch-implementation.
 - New isolated reconciliation branch: integration/safe-reconciliation-20261228, created from the exact head of integration/tarhal-batch-implementation (4f4c3c8606910bc7a85e8d620b6509575e1320b6).
-- This branch is a safety workspace only; no feature changes have been transplanted yet.
+- CLAUDE.md exists at repository root and requires reading/updating PROGRESS.md; its instructions were verified on this branch.
+- Branding integration is not yet committed: the PR #23 helper depends on a binary Android raw resource and matching test fixture; do not add the helper alone.
 - PR #23 (branding), PR #24 (settings), and PR #26 (CSV) remain open drafts; none was merged or retargeted.
 - PR #23 feature diff: branding helper with SHA-256 logo validation, JSON backup metadata, ZIP containing CSV/logo/manifest, resource and tests/docs.
 - PR #24 feature diff: DataStore settings architecture, theme/appearance controls, tests, dependency updates and workflow changes; branch diverges significantly and includes 59 commits ahead and 15 behind the current batch branch.
@@ -35,7 +36,7 @@
 
 ## Important files
 - PROGRESS.md — current session handoff; replace stale status after each completed task.
-- CLAUDE.md — requires reading and updating PROGRESS.md every session/task.
+- CLAUDE.md — verified at repository root; requires reading and updating PROGRESS.md every session/task.
 - app/build.gradle.kts — Android build and release signing configuration.
 - .gitignore — ignores local build output and signing-secret files.
 - app/src/main/java/com/tirhal/ai/export/CsvEncoder.kt — UTF-8 CSV encoder from PR #26.
@@ -46,8 +47,10 @@
 - app/src/main/AndroidManifest.xml and app/src/main/res/xml/*backup* — current Android backup policy.
 
 ## Open issues and failed/unverified attempts
-- No feature commits have yet been copied into the new safety branch; branch creation is the only new code-host operation completed in this reconciliation step.
+- No application feature files have been transplanted into this branch yet. A proposed additive transplant was paused before writing because the GitHub connector exposed no base-tree SHA needed to add the binary logo resource safely; no partial or uncompilable helper was committed.
 - PR #23's ZIP export changes the user-facing format from CSV to ZIP; compatibility and user expectation need explicit acceptance.
+- PR #23's ReportsAnalyticsScreen still manually concatenates CSV fields; it does not use the existing CsvEncoder. CsvEncoder itself quotes fields and escapes quotes but does not neutralize spreadsheet formula prefixes; test/fix CSV injection before claiming safe spreadsheet export.
+- PR #23 branding helper, binary logo resource, test fixture, and docs were fetched and inspected, but were not committed to avoid a partial resource dependency.
 - PR #24's button-size preference was reported as preview-only, not globally applied.
 - PR #24's preferences are device-local; cross-device/account synchronization is not delivered.
 - PR #24's large divergence makes blind merge or PR retargeting unsafe.
