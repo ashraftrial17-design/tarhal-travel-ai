@@ -8,16 +8,16 @@
 - Repository: ashraftrial17-design/tarhal-travel-ai.
 - Stable integration line: integration/tarhal-unified-platform.
 - Previous implementation line: integration/tarhal-batch-implementation.
-- New isolated reconciliation branch: integration/safe-reconciliation-20261228, created from the exact head of integration/tarhal-batch-implementation (4f4c3c8606910bc7a85e8d620b6509575e1320b6).
+- New isolated reconciliation branch: integration/safe-reconciliation-20261228. Latest live comparison against integration/tarhal-batch-implementation reports diverged (3 commits ahead, 5 behind); the only file reported in the comparison is PROGRESS.md. No application feature files have been added to this branch.
 - CLAUDE.md exists at repository root and requires reading/updating PROGRESS.md; its instructions were verified on this branch.
 - Branding integration is not yet committed: the PR #23 helper depends on a binary Android raw resource and matching test fixture; do not add the helper alone.
-- PR #23 (branding), PR #24 (settings), and PR #26 (CSV) remain open drafts; none was merged or retargeted.
+- Live GitHub check: PR #23, #24, #26, #15, and #18 are all open drafts and none is merged. PR #23/#24/#26/#18 currently report mergeable=true; PR #15 reports mergeable=false. No workflow runs or combined status checks were returned for the safe branch head queried.
 - PR #23 feature diff: branding helper with SHA-256 logo validation, JSON backup metadata, ZIP containing CSV/logo/manifest, resource and tests/docs.
-- PR #24 feature diff: DataStore settings architecture, theme/appearance controls, tests, dependency updates and workflow changes; branch diverges significantly and includes 59 commits ahead and 15 behind the current batch branch.
+- PR #24 feature diff: DataStore settings architecture, theme/appearance controls, tests, dependency updates and workflow changes. Earlier divergence figures must be rechecked against current branch refs before use; the current live check establishes only that the safe branch diverges from the batch branch by 3 ahead/5 behind.
 - PR #26 adds an RFC-4180-style UTF-8 CSV encoder and tests; its ReportsAnalyticsScreen changes overlap with PR #23.
 - PR #23 and #24 both change SettingsScreen; PR #23 and #26 both change ReportsAnalyticsScreen. Port these files by manual composition, not whole-file replacement.
 - Existing branch Android Manifest disables Auto Backup and backup XML excludes app data domains. Do not relax these until a verified encrypted backup/restore design exists.
-- CI and Android build for the relevant PR heads have not been verified in this session.
+- CI and Android build for the relevant PR heads have not been verified in this session. The safe branch has no returned push workflow runs or combined status entries in the latest check.
 - No Main, Supabase, schema, migration, or financial data changes have been made.
 
 ## Key decisions and rationale
@@ -47,13 +47,13 @@
 - app/src/main/AndroidManifest.xml and app/src/main/res/xml/*backup* — current Android backup policy.
 
 ## Open issues and failed/unverified attempts
-- No application feature files have been transplanted into this branch yet. A proposed additive transplant was paused before writing because the GitHub connector exposed no base-tree SHA needed to add the binary logo resource safely; no partial or uncompilable helper was committed.
+- No application feature files have been transplanted into this branch yet. A proposed additive transplant was paused before writing because the available GitHub connector path did not expose a verified base-tree SHA for a safe binary-resource tree update; no partial or uncompilable helper was committed.
 - PR #23's ZIP export changes the user-facing format from CSV to ZIP; compatibility and user expectation need explicit acceptance.
 - PR #23's ReportsAnalyticsScreen still manually concatenates CSV fields; it does not use the existing CsvEncoder. CsvEncoder itself quotes fields and escapes quotes but does not neutralize spreadsheet formula prefixes; test/fix CSV injection before claiming safe spreadsheet export.
 - PR #23 branding helper, binary logo resource, test fixture, and docs were fetched and inspected, but were not committed to avoid a partial resource dependency.
 - PR #24's button-size preference was reported as preview-only, not globally applied.
 - PR #24's preferences are device-local; cross-device/account synchronization is not delivered.
-- PR #24's large divergence makes blind merge or PR retargeting unsafe.
+- The safe branch is currently diverged from integration/tarhal-batch-implementation (3 ahead/5 behind); reconcile branch ancestry before any PR creation or retargeting. Do not assume a clean merge solely from individual PR mergeable flags.
 - PR #15 is reported mergeable=false; PR #18 also needs security/backup overlap review.
 - Existing JSON export/import is not a complete encrypted backup/restore workflow.
 - Notifications/events and scheduled reminders are not verified on the active branch.
