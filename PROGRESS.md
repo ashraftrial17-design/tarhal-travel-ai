@@ -17,7 +17,7 @@
 - PR #26 adds an RFC-4180-style UTF-8 CSV encoder and tests; its ReportsAnalyticsScreen changes overlap with PR #23.
 - PR #23 and #24 both change SettingsScreen; PR #23 and #26 both change ReportsAnalyticsScreen. Port these files by manual composition, not whole-file replacement.
 - Existing branch Android Manifest disables Auto Backup and backup XML excludes app data domains. Do not relax these until a verified encrypted backup/restore design exists.
-- CI and Android build for the relevant PR heads have not been verified in this session. The safe branch has no returned push workflow runs or combined status entries in the latest check.
+- Earlier PR #26 CI passed on a different commit, but that does not verify the current safe-branch head. PR #27 currently has no returned workflow runs or combined status entries; current changes remain unverified by CI.
 - No Main, Supabase, schema, migration, or financial data changes have been made.
 
 ## Key decisions and rationale
