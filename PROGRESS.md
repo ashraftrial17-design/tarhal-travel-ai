@@ -61,4 +61,4 @@
 - Android/Web/Windows shared-data integration and end-to-end acceptance tests remain open.
 
 ## Next step
-Port PR #23's non-overlapping branding assets/helper/docs/tests into the safety branch, then manually reconcile ReportsAnalyticsScreen so CSV encoding and branded ZIP packaging coexist without losing fields or corrupting CSV. After that, port PR #24 settings files in dependency-aware batches, globally apply button sizing, and run Android tests/build before proceeding.
+Obtain a safe Git tree update path for the binary logo and test fixture, then port the complete PR #23 branding unit. Reconcile ReportsAnalyticsScreen additively: preserve every report field, use CsvEncoder with spreadsheet-formula neutralization, and package the verified CSV/logo/manifest in ZIP. Then port PR #24 settings in dependency-aware batches, apply button sizing globally, and run Android tests/build.
