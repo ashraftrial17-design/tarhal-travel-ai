@@ -13,6 +13,7 @@
 - PR #26 had no check runs because android-apk.yml ran only for Main; the workflow now also covers PRs into integration/** (takes effect after push; not yet run).
 - Release signing now applies only when TARHAL_RELEASE_STORE_FILE is set (Android build not verified).
 - CSV encoder now neutralizes spreadsheet formulas. All 3 CsvEncoderTest tests pass using Gradle's bundled Kotlin 2.0.21 (language 1.9), not the project's Gradle build.
+- The gateway tests and SampleUnitTest (23 tests) also pass the same way; ReleaseReadinessTest was not run (needs Room/org.json). Push attempt on 2026-12-28 was refused (403).
 - PR #23 (export branding) is an open draft targeting Main. Its diff adds the unchanged official logo with SHA-256 validation, embeds it in JSON backup metadata, and changes CSV report delivery to a ZIP bundle containing CSV, logo, and manifest.
 - PR #24 (settings center) is an open draft targeting Main. Its feature branch has 59 commits ahead and 7 behind the integration branch; do not retarget/merge without history and conflict reconciliation.
 - PR #23 and PR #24 both modify SettingsScreen; PR #23 and PR #26 both modify ReportsAnalyticsScreen; PR #24 modifies Theme.kt. Reconcile overlapping files manually, not by blind merge.
