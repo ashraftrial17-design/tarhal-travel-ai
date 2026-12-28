@@ -15,8 +15,19 @@ class CsvEncoderTest {
         )
         val actual = bytes.toString(Charsets.UTF_8)
         assertEquals(
-            "\uFEFF\"العميل\",\"الملاحظة\"\r\n\"أحمد، علي\",\"قال \"\"مرحباً\"\"\nثم غادر\"\r\n",
+            "﻿\"العميل\",\"الملاحظة\"\r\n\"أحمد، علي\",\"قال \"\"مرحباً\"\"\nثم غادر\"\r\n",
             actual
+        )
+    }
+
+    @Test
+    fun neutralizesFormulaMarkersButKeepsNegativeNumbers() {
+        val bytes = CsvEncoder.encode(
+            listOf(listOf("=1+1", " @SUM(A1:A2)", "+cmd", "-أحمد", "@cmd", "-12.5", "-1e3", ""))
+        )
+        assertEquals(
+            "﻿\"'=1+1\",\"' @SUM(A1:A2)\",\"'+cmd\",\"'-أحمد\",\"'@cmd\",\"-12.5\",\"-1e3\",\"\"\r\n",
+            bytes.toString(Charsets.UTF_8)
         )
     }
 
