@@ -22,8 +22,8 @@ internal object CsvEncoder {
 
     private fun neutralizeFormula(field: String): String {
         val trimmed = field.trimStart()
-        val startsWithFormulaMarker = trimmed.firstOrNull() in setOf('=', '+', '-', '@')
-        val isNumeric = trimmed.isNotEmpty() && trimmed.toDoubleOrNull() != null
+        val startsWithFormulaMarker = trimmed.firstOrNull()?.let { it in setOf('=', '+', '-', '@') } == true
+        val isNumeric = field.trim().isNotEmpty() && field.trim().toDoubleOrNull() != null
         return if (startsWithFormulaMarker && !isNumeric) "'$field" else field
     }
 }
