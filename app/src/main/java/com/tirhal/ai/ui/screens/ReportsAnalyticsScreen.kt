@@ -68,6 +68,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tirhal.ai.data.local.DatabaseProvider
+import com.tirhal.ai.export.CsvEncoder
 import com.tirhal.ai.data.local.entity.BookingEntity
 import com.tirhal.ai.data.local.entity.ClientEntity
 import com.tirhal.ai.data.local.entity.TripEntity
@@ -149,36 +150,27 @@ fun ReportsAnalyticsScreen(
         uri?.let {
             scope.launch(Dispatchers.IO) {
                 try {
-                    val csvText = buildString {
-                        // UTF-8 BOM helps spreadsheet applications detect Arabic text correctly.
-                        append('\uFEFF')
-                        val rows = buildList {
-                            add(listOf("Booking Reference", "Client Name", "Trip Code", "Date", "Total Amount", "Paid Amount", "Status"))
-                            filteredBookings.forEach { booking ->
-                                val clientName = clientsList.find { client -> client.id == booking.clientId }?.fullName ?: "Unknown"
-                                val tripCode = tripsList.find { trip -> trip.id == booking.tripId }?.tripCode ?: "Unknown"
-                                add(
-                                    listOf(
-                                        booking.bookingReference,
-                                        clientName,
-                                        tripCode,
-                                        booking.bookingDate,
-                                        booking.totalAmount.toString(),
-                                        booking.paidAmount.toString(),
-                                        booking.status
-                                    )
+                    val rows = buildList {
+                        add(listOf("Booking Reference", "Client Name", "Trip Code", "Date", "Total Amount", "Paid Amount", "Status"))
+                        filteredBookings.forEach { booking ->
+                            val clientName = clientsList.find { client -> client.id == booking.clientId }?.fullName ?: "Unknown"
+                            val tripCode = tripsList.find { trip -> trip.id == booking.tripId }?.tripCode ?: "Unknown"
+                            add(
+                                listOf(
+                                    booking.bookingReference,
+                                    clientName,
+                                    tripCode,
+                                    booking.bookingDate,
+                                    booking.totalAmount.toString(),
+                                    booking.paidAmount.toString(),
+                                    booking.status
                                 )
-                            }
-                        }
-                        rows.forEach { row ->
-                            append(row.joinToString(",") { value ->
-                                "\"${value.replace("\"", "\"\"")}\""
-                            })
-                            append("\r\n")
+                            )
                         }
                     }
+                    val csvBytes = CsvEncoder.encode(rows)
                     context.contentResolver.openOutputStream(it)?.use { stream ->
-                        stream.write(csvText.toByteArray())
+                        stream.write(csvBytes)
                     }
                     withContext(Dispatchers.Main) {
                         Toast.makeText(context, "تم تصدير التقرير بنجاح!", Toast.LENGTH_SHORT).show()
