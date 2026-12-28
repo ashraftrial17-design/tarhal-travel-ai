@@ -21,8 +21,17 @@ android {
         }
     }
 
+    signingConfigs {
+        create("release") {
+            storeFile = System.getenv("TARHAL_RELEASE_STORE_FILE")?.let { file(it) }
+            storePassword = System.getenv("TARHAL_RELEASE_STORE_PASSWORD")
+            keyAlias = System.getenv("TARHAL_RELEASE_KEY_ALIAS")
+            keyPassword = System.getenv("TARHAL_RELEASE_KEY_PASSWORD")
+        }
+    }
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
