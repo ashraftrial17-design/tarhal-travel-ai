@@ -51,6 +51,7 @@
 - PR #23's ZIP export changes the user-facing format from CSV to ZIP; compatibility and user expectation need explicit acceptance.
 - PR #23's ReportsAnalyticsScreen still manually concatenates CSV fields; it does not use the existing CsvEncoder. CsvEncoder itself quotes fields and escapes quotes but does not neutralize spreadsheet formula prefixes; test/fix CSV injection before claiming safe spreadsheet export.
 - PR #23 branding helper, binary logo resource, test fixture, and docs were fetched and inspected, but were not committed to avoid a partial resource dependency.
+- The safe branch currently differs from integration/tarhal-unified-platform by 12 commits ahead and 0 behind; changed files are CLAUDE.md, PROGRESS.md, CsvEncoder.kt, ReportsAnalyticsScreen.kt, and CsvEncoderTest.kt. No application build or CI result is available for the safe-branch head yet.
 - PR #24's button-size preference was reported as preview-only, not globally applied.
 - PR #24's preferences are device-local; cross-device/account synchronization is not delivered.
 - The safe branch is currently diverged from integration/tarhal-batch-implementation (3 ahead/5 behind); reconcile branch ancestry before any PR creation or retargeting. Do not assume a clean merge solely from individual PR mergeable flags.
