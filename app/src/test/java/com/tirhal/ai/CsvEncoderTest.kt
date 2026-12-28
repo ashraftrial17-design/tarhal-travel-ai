@@ -21,6 +21,15 @@ class CsvEncoderTest {
     }
 
     @Test
+    fun neutralizesSpreadsheetFormulasButKeepsNumbers() {
+        val bytes = CsvEncoder.encode(listOf(listOf("=1+1", "@cmd", "-أحمد", "-12.5", "")))
+        assertEquals(
+            "\uFEFF\"'=1+1\",\"'@cmd\",\"'-أحمد\",\"-12.5\",\"\"\r\n",
+            bytes.toString(Charsets.UTF_8)
+        )
+    }
+
+    @Test
     fun emitsUtf8BomForSpreadsheetCompatibility() {
         val bytes = CsvEncoder.encode(listOf(listOf("اسم العميل")))
         assertEquals(0xEF, bytes[0].toInt() and 0xFF)
