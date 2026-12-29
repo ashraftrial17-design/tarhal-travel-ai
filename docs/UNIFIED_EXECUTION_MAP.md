@@ -54,4 +54,43 @@ For every batch record commit/branch/PR, exact command/workflow, result, artifac
 - Execution map and Progress handoff are committed on this isolated planning branch only.
 - Exact-head CI refreshed: #34/#35/#36 all green; device acceptance remains open.
 - PR #35 policy conflict recorded in review comment; not merged.
+- Latest PR #35 CI is pending/running on head ced8eaf468c3d2b0dad185b4f57d2485ef448af6; do not describe it as green until both workflows complete.
 - Next: physical-device acceptance and non-destructive Room/CRM/service inventory can proceed in parallel.
+
+
+## Additional requirements recovered from the earlier approved drafts — preserve all
+This section is additive. It expands the CRM and acceptance specifications; it does not replace the existing PR #36 scope or authorize automatic messaging.
+
+### CRM lifecycle and responsibility
+- Coverage starts at the first inquiry and continues through preparation, pre-departure, during travel, return and post-return follow-up.
+- Assignment mode is both automatic and manual. Automatic suggestions/assignment must respect organization and branch scope, employee role/permission, specialization/skills, availability and workload; manual reassignment remains available to authorized staff. Record who assigned/reassigned, when, previous owner, reason and resulting owner.
+- Maintain two linked but distinct histories: (a) a general customer contact timeline across inquiries and services, and (b) a separate timeline for each booking/trip. Never mix a customer ID with a traveler ID or booking ID; use explicit foreign-key relationships and test them.
+- A customer can book for multiple travelers; a traveler can have multiple bookings and may be associated with different customers over time. Prevent accidental duplicate people/bookings using reviewed matching rules; never silently merge records.
+- Contact history is append-only/auditable. Corrections are new corrective entries; do not rewrite or erase prior contact events. Capture channel, timestamp, actor, responsible branch, message/template snapshot, outcome, next action/due date and evidence/reference where available.
+- Status lifecycle includes at least: new, due, contacted, awaiting reply, completed, delayed/overdue, cancelled. Define valid transitions, who may change them, and whether reopening is permitted; keep a reason and audit event for status changes.
+- Supported contact methods: WhatsApp draft, SMS draft, phone-call log, email draft and internal note. Opening an external app is not delivery or successful contact. Only record "contacted/sent" after the employee explicitly confirms the outcome; for calls record the result manually. Never send automatically.
+- Templates must support Arabic RTL and controlled placeholders (customer/traveler, destination, booking reference, dates, required documents, office contact and responsible employee). Include inquiry acknowledgement, quotation/offer, booking confirmation, missing documents, pre-travel readiness, no response, arrival/check-in, return and satisfaction/review. Preview and edit before opening an external app.
+- Reminders: due-date/time, snooze/reschedule with reason, overdue escalation to authorized supervisor, duplicate reminder suppression, time-zone aware delivery, and in-app notification history. Reminder creation by AI is a proposal until approved.
+- AI role is prepare-only: summarize history, suggest next task, draft message, recommend priority/employee/time and explain the source/context of each recommendation. It must not assign/reassign, change status, create/send messages, close cases or modify records without human approval. User can approve, edit or reject each prepared action.
+- Reports: inquiry-to-booking conversion, follow-up completion/overdue, response outcomes, employee/branch workload, channel effectiveness, cancellation/no-response reasons and post-trip satisfaction. Filters must honor organization/branch/role access. Export reports using the supported formats without leaking cross-organization data.
+- Future WhatsApp Business/SMS/email provider integrations are a separate opt-in phase. Require owner approval, customer consent, template/provider policy review, secrets on server only, rate limits, opt-out, cost/quota controls, delivery receipts and audit. Provider delivery receipts must not be confused with a human conversation outcome.
+
+### Offline, sync and data integrity
+- Queue non-financial CRM actions offline with stable operation IDs, actor/org/branch scope and timestamps; retry idempotently after reconnect. Detect duplicate submissions.
+- Define conflict policy per field/action. Do not use silent last-write-wins for assignment, status, customer identity, booking links or audit events; preserve both versions or request authorized resolution. Append-only contact events must not be overwritten.
+- Financial posting/approval remains local_pending/unposted offline and is never auto-posted on reconnect.
+- Test clock/time-zone differences, retries, duplicate taps, interrupted sync, permission revocation while offline, and cross-branch access after reconnect.
+
+### Customer, traveler, service and booking acceptance
+- Customer profile: identity/contact details, consent/preferences, linked travelers, general contact history, requests, bookings and documents with masked/private access.
+- Traveler profile: identity/passport data protected and masked by default, linked customer(s) where applicable, trip/booking history, documents and traveler-specific follow-up.
+- Service setup: authorized staff define service category, configurable fields, requirements/documents, price/currency, status lifecycle, attachments and responsible branch; save and publish an organization-scoped offer before it becomes selectable.
+- Service request: one canonical request record, either independent or linked to a booking; support assignment, status, requirements, quote/price, attachments, notes, follow-up and audit. Linking an existing request to a booking must update the same request, not create a duplicate.
+- Suppliers/hotels/transport providers: inventory existing models first; where missing, define organization-scoped supplier profiles, service capability, contacts, rates/validity, terms, documents and availability. Supplier records must not be exposed across organizations; quote/booking links and changes need audit.
+- Acceptance must cover: one customer with multiple travelers; one traveler with multiple bookings; customer general follow-up plus separate per-booking follow-up; independent service request; booking-linked service request; service unavailable until published; assignment auto and manual; status transitions; audit correction; AI proposal approval/rejection; offline duplicate retry; role/branch isolation; exports and recovery.
+
+### Explicit draft-reconciliation rules
+- These requirements were recovered from earlier project discussions and approved choices; they are now part of the consolidated requirements baseline, not an excuse to implement unreviewed behavior.
+- Preserve existing work. Before coding, inventory current screens/entities/DAOs/navigation and map each requirement to existing code, missing code, tests and dependency.
+- Resolve any conflict in favor of the binding rules above: owner-only final deletion; human approval for sensitive actions; no auto-send; no cross-organization access; no destructive cascades; no financial posting offline.
+- No schema migration, production/Supabase change, provider activation, final deletion, or integration merge without its separate explicit approval.
