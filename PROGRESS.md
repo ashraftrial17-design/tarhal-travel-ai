@@ -11,6 +11,8 @@
 - PR #26 is an open, mergeable draft against the integration branch; not merged.
 - CSV encoder exists at app/src/main/java/com/tirhal/ai/export/CsvEncoder.kt and is used by ReportsAnalyticsScreen; unit tests cover UTF-8 BOM, Arabic text, quotes, commas, and multiline fields.
 - PR #26 Android CI passed on commit 46661e5 (2026-12-28): unit tests, debug APK, unsigned release APK, debug signature check. CI covers PRs into Main and integration/**.
+- CI now has an emulator smoke test (API 30, .github/scripts/smoke-test.sh, uses reactivecircus/android-emulator-runner@v2). It passed on 6f03555: the debug APK installed, launched to the Arabic home screen and did not crash. Other screens and the CSV export button were not exercised.
+- CSV encoder output opened in LibreOffice (not Excel) with Arabic intact; neutralized formulas show a visible leading apostrophe.
 - Release signing applies only when TARHAL_RELEASE_STORE_FILE is set; a signed release build was not verified.
 - CSV encoder neutralizes spreadsheet formulas (covered by CsvEncoderTest).
 - PR #23 (export branding) is an open draft targeting Main. Its diff adds the unchanged official logo with SHA-256 validation, embeds it in JSON backup metadata, and changes CSV report delivery to a ZIP bundle containing CSV, logo, and manifest.
@@ -62,4 +64,4 @@
 - GitHub OAuth/device sign-in previously had intermittent failures; later push succeeded. Do not repeat authentication troubleshooting unless it fails again.
 
 ## Next step
-Create a follow-up branch from integration/tarhal-batch-implementation. Port PR #23 branding with the CSV encoder (ZIP packaging of the CSV report needs user acceptance first), then PR #24 settings with a globally applied button size. Keep CI green; keep Main and Supabase untouched. No APK has been tried on a device yet.
+Create a follow-up branch from integration/tarhal-batch-implementation. Port PR #23 branding with the CSV encoder (ZIP packaging of the CSV report needs user acceptance first), then PR #24 settings with a globally applied button size. Keep CI green; keep Main and Supabase untouched. No APK has been tried on a physical device yet.
