@@ -81,11 +81,9 @@ fun ClientsScreen() {
     var showAddEditDialog by remember { mutableStateOf(false) }
     var clientToEdit by remember { mutableStateOf<ClientEntity?>(null) }
     var selectedClientDetail by remember { mutableStateOf<ClientEntity?>(null) }
-    var clientToDelete by remember { mutableStateOf<ClientEntity?>(null) }
-    var pendingDeleteClient by remember { mutableStateOf<ClientEntity?>(null) }
 
     val filteredClients = clientsList.filter { client ->
-        client.id != pendingDeleteClient?.id && (
+        (
         client.fullName.contains(searchQuery, ignoreCase = true) ||
                 client.phoneNumber.contains(searchQuery) ||
                 (client.whatsappNumber?.contains(searchQuery) == true) ||
@@ -174,7 +172,6 @@ fun ClientsScreen() {
                                 clientToEdit = client
                                 showAddEditDialog = true
                             },
-                            onDeleteClick = { if (pendingDeleteClient == null) clientToDelete = client }
                         )
                     }
                 }
@@ -320,62 +317,7 @@ fun ClientsScreen() {
         )
     }
 
-    clientToDelete?.let { client ->
-        AlertDialog(
-            onDismissRequest = { clientToDelete = null },
-            title = { Text("تأكيد الحذف") },
-            text = { Text("هل أنت تأكد من حذف العميل '${client.fullName}'؟ سيؤدي ذلك لحذف كافة الحجوزات المرتبطة به.") },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        clientToDelete = null
-                        pendingDeleteClient = client
-                        scope.launch {
-                            val snackbarResult = CompletableDeferred<SnackbarResult>()
-                            val snackbarJob = launch {
-                                snackbarResult.complete(
-                                    snackbarHostState.showSnackbar(
-                                        message = "تم إخفاء العميل ${client.fullName}",
-                                        actionLabel = "تراجع",
-                                        withDismissAction = false,
-                                        duration = SnackbarDuration.Indefinite
-                                    )
-                                )
-                            }
 
-                            val undoResult = withTimeoutOrNull(5_000L) { snackbarResult.await() }
-                            if (undoResult == SnackbarResult.ActionPerformed) {
-                                pendingDeleteClient = null
-                            } else if (pendingDeleteClient?.id == client.id) {
-                                try {
-                                    withContext(Dispatchers.IO) {
-                                        database.clientDao().deleteClient(client)
-                                    }
-                                    Toast.makeText(context, "تم حذف العميل نهائياً", Toast.LENGTH_SHORT).show()
-                                } catch (error: kotlinx.coroutines.CancellationException) {
-                                    throw error
-                                } catch (error: Exception) {
-                                    Toast.makeText(context, "تعذر حذف العميل؛ بقيت بياناته محفوظة", Toast.LENGTH_LONG).show()
-                                } finally {
-                                    pendingDeleteClient = null
-                                }
-                            }
-
-                            snackbarJob.cancel()
-                            snackbarHostState.currentSnackbarData?.dismiss()
-                        }
-                    }
-                ) {
-                    Text("حذف")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { clientToDelete = null }) {
-                    Text("إلغاء")
-                }
-            }
-        )
-    }
 }
 
 @Composable
@@ -384,7 +326,6 @@ fun ClientItemCard(
     bookingsCount: Int,
     onCardClick: () -> Unit,
     onEditClick: () -> Unit,
-    onDeleteClick: () -> Unit
 ) {
     Card(
         modifier = Modifier
@@ -468,9 +409,6 @@ fun ClientItemCard(
 
             IconButton(onClick = onEditClick) {
                 Icon(Icons.Default.Edit, contentDescription = "تعديل", tint = MaterialTheme.colorScheme.primary)
-            }
-            IconButton(onClick = onDeleteClick) {
-                Icon(Icons.Default.Delete, contentDescription = "حذف", tint = MaterialTheme.colorScheme.error)
             }
         }
     }
