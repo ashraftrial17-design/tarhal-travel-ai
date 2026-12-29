@@ -34,7 +34,7 @@
 - Room v1 source at 26d60fcb51691b608be91e3d0dd40e107e04835e is version 1 with nine entities and exportSchema=false.
 - Current Room is v2; MIGRATION_1_2 adds six client columns: four nullable text columns, travelCycleMonths default 6, satisfactionRating default 5. Current exportSchema=false; official v1 schema JSON and migration tests remain missing.
 - Current foreign keys: client→booking CASCADE; booking/traveler→ticket CASCADE; traveler→client SET_NULL. Booking and ticket monetary fields still use Double.
-- PR #35 removes current delete controls/DAO methods across reviewed record types, but does not implement archive/restore or owner authentication. Its documentation still says role-based final deletion, conflicting with the owner-only rule.
+- PR #35 removes current delete controls/DAO methods across reviewed record types. Its policy/docs and PR description have been corrected to owner-only final deletion; archive/restore and owner authentication are not implemented yet. Latest head ced8eaf has CI runs 52572982984 and 52572982792 pending/running; do not mark green until completed.
 - Review finding to verify: ClientsScreen filters FollowUpActionEntity by travelerId == client.id. These are different entity IDs; client-profile follow-up history may be incorrectly associated.
 - Initial GitHub code search did not surface service-offer/request models; complete repository tree/navigation inventory is still required before concluding they do not exist.
 
@@ -48,10 +48,14 @@
 
 ## Remaining work
 1. Physical Android acceptance: verify #34 formats (open Excel/Word/PDF/CSV, RTL/logo/data) and #36 edit/copy/WhatsApp/SMS drafts; preserve app data and capture evidence.
-2. Resolve #35 policy wording to owner-only final deletion; keep hard-delete disabled until archive/restore, permission checks, audit and dependency tests are complete.
+2. Finish #35 latest-head CI; keep hard-delete disabled until archive/restore, owner authorization, audit and dependency tests are complete.
 3. Generate Room v1 schema from historical source using a controlled build; enable schema export and test v1→v2 data/default preservation.
 4. Design encrypted backup/restore and recovery tests; keep Android Auto Backup disabled until validated.
 5. Inventory CRM/service code and fix verified client/traveler/follow-up relationship issues; implement only missing service-offer/request lifecycle.
 6. Review Double-to-fixed-precision money conversion without writing schema/ledger until separately approved.
 7. Verify reminders/events, media studio, AI quota/failover, org/branch isolation and Android/Web/Windows shared-data integration.
 8. Run one joint acceptance scenario across phone, Web and Windows including offline/reconnect, sync, exports, permissions, archive/restore and audit history.
+
+- Recovered and added approved requirements from earlier CRM/service drafts to docs/UNIFIED_EXECUTION_MAP.md: lifecycle from inquiry through post-return; automatic + manual assignment; customer-wide and per-booking histories; append-only correction audit; status transitions; WhatsApp/SMS/phone/email/notes with manual outcome confirmation; Arabic templates; reminders/escalation; AI prepare-only with explainable proposals and approve/edit/reject; conversion/workload/channel reports; offline idempotent queue and conflict handling; supplier inventory; and expanded multi-platform acceptance.
+- Confirmed CRM identity rule: customer, traveler and booking IDs are distinct; never infer relationships by comparing unrelated IDs. Customer may link to multiple travelers; travelers may have multiple bookings.
+- Additional requirements are a baseline for inventory and gap analysis, not blanket approval for provider activation, schema changes, automatic actions or merges.
