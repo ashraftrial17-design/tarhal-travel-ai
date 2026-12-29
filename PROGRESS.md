@@ -6,7 +6,10 @@
 
 ## Current status
 - Repository: ashraftrial17-design/tarhal-travel-ai.
-- Integration branch: integration/tarhal-unified-platform; latest documentation head: 2d0e7d3458cbf77eb7d31b01cd426f0dd7098a32; the preceding code state is unchanged.
+- Integration branch: integration/tarhal-unified-platform; latest verified base head: ce4ae69b36c786901e50ae2a8fed6487d2ecfb3e.
+- Active isolated feature branch: feature/report-export-formats-integration-current, recreated directly from the latest integration head to avoid earlier branch divergence.
+- Adds Excel (.xlsx), Word (.docx), PDF (.pdf), and retains CSV from the existing filtered booking report. XLSX/DOCX/PDF embed the SHA-256-verified official logo and support Arabic RTL.
+- Unit tests cover Office package structure and CSV compatibility; Android instrumented tests cover PDF runtime output, embedded branding, Arabic content, and invalid-logo rejection. Verification on this refreshed branch is pending CI.
 - PR #30 merged into integration; merge commit 520a24fdbc0f2aeeb59da978029d234bcc506182. It hardens CSV formula neutralization after leading whitespace.
 - PR #29 merged Android Integration CI workflow; merge commit 29c1706846e33011bffd8551625769a6d776b009.
 - PR #26 merged safe CSV export foundation; merge commit 8868c861d5e429fe796dee8f5b8655261830ac05.
@@ -39,8 +42,11 @@
 - app/build.gradle.kts — Android build and release signing configuration.
 - .gitignore — ignores local build output and signing-secret files.
 - app/src/main/java/com/tirhal/ai/export/CsvEncoder.kt — UTF-8 CSV encoder.
+- app/src/main/java/com/tirhal/ai/export/ReportExporters.kt — branded XLSX, DOCX, PDF and CSV writers (feature branch).
+- app/src/test/java/com/tirhal/ai/ReportExportersTest.kt — Office package and CSV unit tests.
+- app/src/androidTest/java/com/tirhal/ai/ReportExportFormatsInstrumentedTest.kt — runtime PDF/branding tests.
 - app/src/test/java/com/tirhal/ai/CsvEncoderTest.kt — encoder unit tests.
-- app/src/main/java/com/tirhal/ai/ui/screens/ReportsAnalyticsScreen.kt — report CSV export.
+- app/src/main/java/com/tirhal/ai/ui/screens/ReportsAnalyticsScreen.kt — report format chooser and filtered booking export.
 - app/src/main/java/com/tirhal/ai/ui/screens/SettingsScreen.kt — settings and JSON export/import.
 - app/src/main/java/com/tirhal/ai/data/local/TirhalDatabase.kt and DatabaseProvider.kt — Room version and migration.
 - app/src/main/java/com/tirhal/ai/ui/theme/Theme.kt and ui/components/ScaledButtons.kt — theme and button scaling.
@@ -62,8 +68,7 @@
 - Android/Web/Windows shared-data integration and end-to-end acceptance tests remain open.
 
 ## Next step
-1. Use the exact historical v1 source at 26d60fcb51691b608be91e3d0dd40e107e04835e to generate the official Room v1 schema fixture in a controlled build; then enable schema export and add migration tests on an isolated branch. Do not hand-invent schema JSON or touch user databases.
-2. Validate v1-to-v2 migration preserves existing client rows and default values for all six added columns.
-3. Design encrypted backup/restore with key management and recovery tests; keep Android Auto Backup disabled meanwhile.
-4. Highest-priority data-retention issue: design client archival/soft-delete and prevent booking/ticket cascade loss; obtain approval before changing schema or delete behavior. Also review monetary Double fields and propose a precise migration.
-5. Continue physical-device acceptance, export-logo coverage, reminders, media studio, AI quota/failover, and Android/Web/Windows integration in isolated, tested increments.
+1. Run Android Integration CI and APK Packaging workflow on the refreshed report-export branch; verify unit tests, APK build, and connected instrumentation tests.
+2. If CI passes, install only the newly generated APK and verify saving/opening XLSX, DOCX, PDF, and CSV on the user's tablet; the earlier app installation/navigation check remains valid and need not be repeated.
+3. Keep the report feature isolated; do not merge until CI, actual file-opening tests, review, and explicit user approval.
+4. Continue separate work on Room migrations, encrypted backup/restore, data retention, monetary types, reminders, AI studio/failover, and Android/Web/Windows integration.
