@@ -22,14 +22,14 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import com.tirhal.ai.ui.components.ScaledButton as Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.tirhal.ai.ui.components.ScaledOutlinedButton as OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.tirhal.ai.ui.components.ScaledTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -43,6 +43,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tirhal.ai.data.local.DatabaseProvider
+import com.tirhal.ai.export.TarhalExportBranding
 import com.tirhal.ai.data.local.entity.BookingEntity
 import com.tirhal.ai.data.local.entity.ClientEntity
 import com.tirhal.ai.data.local.entity.TripEntity
@@ -134,8 +135,14 @@ fun SettingsScreen() {
                     }
                     rootJson.put("bookings", bookingsArray)
 
-                    context.contentResolver.openOutputStream(it)?.use { stream ->
-                        stream.write(rootJson.toString(2).toByteArray())
+                    // Embed the unchanged official logo in the JSON metadata.
+                    // The restore flow intentionally ignores this additive key, preserving older backups.
+                    val officialLogo = TarhalExportBranding.readOfficialLogo(context)
+                    rootJson.put("_tarhalBranding", TarhalExportBranding.createBackupMetadata(officialLogo))
+                    val outputStream = context.contentResolver.openOutputStream(it)
+                        ?: error("تعذر فتح ملف النسخة الاحتياطية للكتابة")
+                    outputStream.use { stream ->
+                        stream.write(rootJson.toString(2).toByteArray(Charsets.UTF_8))
                     }
 
                     withContext(Dispatchers.Main) {
@@ -193,6 +200,10 @@ fun SettingsScreen() {
                     }
                 }
             }
+        }
+
+        item {
+            SettingsCenterSection()
         }
 
         item {
