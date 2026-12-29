@@ -6,7 +6,10 @@
 
 ## Current status
 - Repository: ashraftrial17-design/tarhal-travel-ai.
-- Integration branch: integration/tarhal-unified-platform; verified head: dc6e99e1345d31e7a415cad6d6b86e73ad965c1a.
+- Integration branch: integration/tarhal-unified-platform; latest observed head: 629132217039bce337782d311f6ebf9a6672bfba.
+- Active isolated branch: feature/report-export-formats-final, created from the latest integration head after earlier draft branches were found behind/diverged.
+- Adds Excel (.xlsx), Word (.docx), PDF (.pdf), and retains CSV from the existing filtered booking report. XLSX/DOCX/PDF embed the hash-verified official logo; Arabic RTL is supported.
+- Unit tests cover XLSX/DOCX package structure and CSV compatibility. Android instrumented tests cover PDF generation, embedded logo, Arabic content, and rejection of an invalid logo. CI is pending.
 - PR #30 merged into integration; merge commit 520a24fdbc0f2aeeb59da978029d234bcc506182. It hardens CSV formula neutralization after leading whitespace.
 - PR #29 merged Android Integration CI workflow; merge commit 29c1706846e33011bffd8551625769a6d776b009.
 - PR #26 merged safe CSV export foundation; merge commit 8868c861d5e429fe796dee8f5b8655261830ac05.
@@ -39,6 +42,9 @@
 - app/build.gradle.kts — Android build and release signing configuration.
 - .gitignore — ignores local build output and signing-secret files.
 - app/src/main/java/com/tirhal/ai/export/CsvEncoder.kt — UTF-8 CSV encoder.
+- app/src/main/java/com/tirhal/ai/export/ReportExporters.kt — branded XLSX, DOCX, PDF and CSV writers (feature branch).
+- app/src/test/java/com/tirhal/ai/ReportExportersTest.kt — Office package and CSV unit tests.
+- app/src/androidTest/java/com/tirhal/ai/ReportExportFormatsInstrumentedTest.kt — runtime PDF/branding tests.
 - app/src/test/java/com/tirhal/ai/CsvEncoderTest.kt — encoder unit tests.
 - app/src/main/java/com/tirhal/ai/ui/screens/ReportsAnalyticsScreen.kt — report CSV export.
 - app/src/main/java/com/tirhal/ai/ui/screens/SettingsScreen.kt — settings and JSON export/import.
@@ -53,7 +59,7 @@
 - Preferences are currently device-local; cross-device/account and organization policy synchronization is not verified.
 - JSON export/import is not a complete encrypted backup/restore workflow; recovery testing remains required.
 - Android Auto Backup remains disabled; there is no automatic device/cloud recovery until encrypted backup/restore is implemented and tested.
-- Logo branding is verified in JSON backup only; coverage across every export format remains incomplete.
+- JSON backup branding is verified on integration. XLSX/DOCX/PDF logo integration is implemented on feature/report-export-formats-final but awaits CI and physical-device acceptance.
 - Booking/trip/ticket monetary fields still use Double, contrary to the no-floating-point-money decision; conversion needs a reviewed migration and separate approval.
 - Room schema export is disabled (exportSchema = false). Exact v1 source baseline has now been located at commit 26d60fcb51691b608be91e3d0dd40e107e04835e; commit f211b77009fdca8d661327060709aec56dd84308 introduced v2 and MIGRATION_1_2. A generated Room v1 schema JSON fixture and migration test are still not present.
 - Entity review found cascading deletes from clients to bookings and from bookings/travelers to tickets; assess against financial/history retention before enabling destructive deletion flows.
@@ -62,8 +68,7 @@
 - Android/Web/Windows shared-data integration and end-to-end acceptance tests remain open.
 
 ## Next step
-1. Generate the Room v1 schema from the exact historical v1 source, then enable schema export and add migration tests on an isolated branch. Do not guess a schema or touch user databases.
-2. Validate v1-to-v2 migration preserves existing client rows and default values for all six added columns.
-3. Design encrypted backup/restore with key management and recovery tests; keep Android Auto Backup disabled meanwhile.
-4. Review cascade-delete behavior and monetary Double fields; propose non-destructive, migration-safe fixes for approval.
-5. Continue physical-device acceptance, export-logo coverage, reminders, media studio, AI quota/failover, and Android/Web/Windows integration in isolated, tested increments.
+1. Run Android Integration CI and APK Packaging workflow for feature/report-export-formats-final; verify unit and connected instrumentation tests.
+2. If CI passes, download the debug APK and test saving/opening XLSX, DOCX, PDF and CSV on the user's tablet; do not merge before this evidence and user approval.
+3. Keep PR changes isolated from Main and Supabase; no database or financial data changes are part of this feature.
+4. Continue separate review of encrypted backup/restore, Room migrations, financial Double fields, delete retention, reminders, AI studio/failover, and Android/Web/Windows integration.
