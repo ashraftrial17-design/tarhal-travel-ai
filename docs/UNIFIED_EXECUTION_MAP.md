@@ -144,3 +144,21 @@ This section is additive. It expands the CRM and acceptance specifications; it d
 - Refund and significant adjustment cannot complete without authorized administrative approval and audit evidence.
 - Search by phone, booking reference, ticket number and notes returns only authorized records.
 - Profitability and payable reports reconcile to fixed-precision ledger values and do not expose another organization/branch.
+
+
+## Repository inventory results — Android integration branch (tree snapshot, 188 paths)
+- Current tracked application tree is an Android Gradle/Kotlin/Compose application. No Web or Windows application project, service catalog/request module, supplier module, payment/allocation ledger module, organization/branch membership module, refund/cancellation workflow module, or dedicated contact-log module appeared in this branch tree. Treat these as confirmed missing from this branch snapshot, not as proof that no separate unlinked repository exists.
+- Room currently registers nine entities only: Client, Traveler, Trip, Booking, Ticket, FollowUpAction, Reminder, TravelerRating and Guarantor. There are no registered service, supplier, payment, invoice, allocation, approval, organization or branch entities in this database.
+- BookingEntity currently stores totalAmount and paidAmount as Double and links to Client with ON DELETE CASCADE. TicketEntity stores price as Double and links to Booking and Traveler with ON DELETE CASCADE. TripEntity stores price as Double. This conflicts with the fixed-precision finance decision and threatens preservation of linked history if parent rows are deleted.
+- FollowUpActionEntity is traveler-scoped (travelerId is a required FK to TravelerEntity) and optionally booking-scoped. It has no clientId, employee/assignee, branch/org scope, channel, contact outcome, message snapshot, append-only event correction, evidence, or next-action metadata. Current ClientsScreen/FollowUpTrackingScreen code looks up clients using action.travelerId, conflating IDs from separate tables. Treat this as a confirmed relationship bug to fix with explicit joins/relations, not by comparing numeric IDs.
+- Existing booking screen captures a booking-level total and paid amount only; it does not model multiple payment records, multiple payers, allocations, per-booking override of the customer's financial contact, supplier payables, refunds, or approval history.
+- Existing follow-up screen has tabs for today's actions, outstanding balances, post-trip follow-up and expected return, but return follow-up is currently client/booking-oriented rather than a distinct per-traveler lifecycle with evidence.
+- Existing ticket model has ticket number, traveler, booking, seat, price, issue date, status and QR data; no external issuer/source metadata or ticket image attachment field was found in this entity. No explicit cancellation entity/workflow for traveler/ticket/segment was found in the tree.
+- Current client screen has local name/phone/WhatsApp/email search; it is not a global cross-module search by booking/ticket/supplier references and notes.
+- Current navigation/screen tree is Android-only. No Web/Windows source/build targets were found in the 188-path snapshot. Cross-platform clients and shared account/org data must be planned and built/tested, not assumed to exist.
+- AI gateway contract/router and Supabase edge-function files do exist; however, that does not by itself prove production provider quota/failover, CRM actions, org isolation or Web/Windows integrations are implemented.
+
+### Inventory confidence and next checks
+- The tree and source files were read from integration/tarhal-unified-platform; absence findings apply to that branch snapshot only.
+- Before schema design, inspect PR branches and the wider repository history for partial/abandoned modules, then create a requirement-to-file matrix. Do not create duplicate models if a module exists in an unmerged branch.
+- Preserve existing Android screens as current behavior while refactoring relationships and adding domain modules incrementally. No Room schema changes until migration design and explicit approval.
