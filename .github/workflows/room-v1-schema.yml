@@ -1,0 +1,35 @@
+name: Historical Room v1 Schema Generation
+
+on:
+  push:
+    branches:
+      - audit/room-v1-schema-generation-20261229
+
+permissions:
+  contents: read
+
+jobs:
+  generate-v1-schema:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout historical v1 source
+        uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: temurin
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v3
+      - name: Generate Room v1 schema
+        run: |
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest assembleDebug
+      - name: Upload generated Room v1 schema
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: room-schema-v1-${{ github.sha }}
+          path: app/schemas/
+          if-no-files-found: warn
+          retention-days: 14
