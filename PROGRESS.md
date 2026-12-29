@@ -63,6 +63,21 @@
 - Image/video studio and AI provider quota/failover routing are not verified complete.
 - Android/Web/Windows shared-data integration and end-to-end acceptance tests remain open.
 
+## Deferred product proposal — Traveler Follow-up CRM
+Status: proposal captured for discussion after the current project tasks; NOT implemented or approved for development.
+- Product direction: evolve FollowUpTrackingScreen from message buttons into a complete traveler follow-up CRM without removing existing behavior.
+- Per-traveler card: traveler/contact, booking reference, destination, travel date, assigned employee/branch, last contact, next follow-up, and current status.
+- Contact actions: editable message preview, copy, WhatsApp, SMS draft, and phone call. Opening an external app is not proof that a message was sent or delivered.
+- Contact history: append-only audit trail for attempts, channel, timestamp, employee, edited message snapshot, outcome, and next action; corrections must remain traceable.
+- Follow-up workflow: statuses such as due, contacted, awaiting reply, completed, delayed; reminders and overdue escalation to the branch manager.
+- Message templates: Arabic templates for booking confirmation, travel reminders, missing documents, welcome, and post-trip follow-up; safe placeholders for traveler name, booking, destination, and date.
+- Reporting: due/overdue/completed follow-ups, employee/branch workload, response outcomes, and bookings attributed to follow-up.
+- Multi-company security: strict organization_id/branch_id isolation; staff access only to assigned/authorized travelers, managers to their branch, owner controls policies and exceptional deletion.
+- Retention: never silently erase traveler or contact history; owner-only deletion policy with audit trail and recovery/retention rules to be designed before implementation.
+- Automation: optional future WhatsApp Business/SMS provider integration only after consent, provider/cost review, delivery-status handling, rate limits, opt-out, and explicit owner authorization. No automatic sending by default.
+- Proposed delivery order: (1) finish and verify current editor/SMS draft; (2) add call action and contact outcomes/history; (3) reminders and assignment; (4) templates and reports; (5) optional provider automation.
+- Design gate: before implementation, review data model, permissions/RLS, offline behavior, audit/retention, privacy/consent, and Android/Web/Windows parity. Implement in isolated branches with tests; no schema or production changes without separate approval.
+
 ## Next step
 1. Verify the isolated follow-up editor/SMS feature with Android CI and device testing; confirm SMS opens a draft for user review without sending automatically.
 2. Use the exact historical v1 source at 26d60fcb51691b608be91e3d0dd40e107e04835e to generate the official Room v1 schema fixture in a controlled build; then enable schema export and add migration tests on an isolated branch. Do not hand-invent schema JSON or touch user databases.
