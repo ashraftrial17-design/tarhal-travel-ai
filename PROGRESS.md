@@ -6,22 +6,22 @@
 
 ## Current status
 - Repository: ashraftrial17-design/tarhal-travel-ai.
-- Stable integration target: integration/tarhal-unified-platform (base SHA verified: 1a801c5e707e5636a11e5200c9a43b7ab5efaec6).
-- Active isolated branch: integration/safe-reconciliation-20261228; PR #27 targets the integration branch, not Main.
-- Live comparison: active branch is 21 commits ahead and 0 behind the integration target; exactly 5 paths differ: CLAUDE.md, PROGRESS.md, CsvEncoder.kt, ReportsAnalyticsScreen.kt, and CsvEncoderTest.kt.
-- CLAUDE.md exists at repository root and requires reading/updating this file; its instructions were verified.
-- PR #27 is open, not merged, and currently reports mergeable=true. Latest head before this progress update: 651a484525f0ff05f3fcd468fdb85ab0c7d28b50.
-- CSV encoder is present and integrated into the existing reports export; Arabic text, quoting, multiline values, UTF-8 BOM, formula-prefix neutralization, and negative-number preservation have unit tests authored.
-- Branding integration is not committed: PR #23 helper depends on the original binary Android resource and matching test fixture; do not add the helper alone.
-- PR #23, #24, #26, #15, and #18 remain separate open PRs; do not assume they are merged. PR #15 previously reported mergeable=false and needs a fresh check before any future action.
-- Current CI evidence for PR #27 head: zero pull_request workflow runs and zero combined status entries. This is not a passing build.
-- Android workflow currently filters pull_request targets to Main only; PR #27 targets integration/tarhal-unified-platform, so the existing workflow does not automatically validate this PR. Its push filter also excludes the active integration branch.
+- Stable integration target: integration/tarhal-unified-platform (base SHA: 1a801c5e707e5636a11e5200c9a43b7ab5efaec6).
+- Active isolated branch: integration/safe-reconciliation-20261228; PR #27 targets integration, not Main.
+- PR #27 head: 43a64f02592c7b37b15b3b603d5440c3a5f42bda; 22 commits ahead, 0 behind; exactly 5 changed paths.
+- PR #27 is open, unmerged, and mergeable=true. CSV encoder is integrated into the existing reports export; tests are authored but not run on this exact head.
+- PR #27 currently has zero pull_request workflow runs and zero combined status entries; this is not a passing build.
+- Existing workflow on integration base filters pull_request targets to Main, so PR #27 receives no automatic CI run.
+- Historical validation: PR #23 head c399968e... run #66 completed successfully; PR #24 head df9ed07a... run #82 completed successfully; PR #26 head d3ba8c80... run #94 completed successfully. These runs validate those exact historical heads, not the combined PR #27 head.
+- PR #23 is one commit ahead and 7 behind integration; it includes the complete branding unit (helper, Android binary logo, test fixture, tests, docs) but changes report delivery from CSV to ZIP. Keep standalone CSV unless that UX change is explicitly approved.
+- PR #24 is 59 commits ahead and 7 behind integration; its 25-file settings implementation is validated on its own head, but must be selectively ported rather than retargeted/merged wholesale.
+- PR #26 is a separate draft against integration and overlaps PR #27 on CSV files; do not merge both CSV implementations.
 - No Main, Supabase, schema, migration, or financial data changes have been made.
 
 ## Key decisions and rationale
-- Keep work on integration/feature branches; do not merge to Main without explicit user approval.
+- Keep work on integration/feature branches; do not merge to Main without explicit approval.
 - Never force-push or rewrite existing branch history.
-- Preserve existing behavior; prefer additive, file-by-file integration with tests.
+- Preserve existing behavior; use additive, dependency-aware integration and tests.
 - Do not change Supabase, schemas, migrations, or financial ledgers without separate review and approval.
 - AI assistant may read, analyze, and suggest; consequential execution requires user approval.
 - Support multiple organizations and branches with organization/branch-scoped access.
@@ -39,24 +39,22 @@
 - .gitignore — ignores local build output and signing-secret files.
 - app/src/main/java/com/tirhal/ai/export/CsvEncoder.kt — UTF-8 CSV encoder with formula-prefix neutralization.
 - app/src/test/java/com/tirhal/ai/CsvEncoderTest.kt — encoder unit tests.
-- app/src/main/java/com/tirhal/ai/ui/screens/ReportsAnalyticsScreen.kt — existing reports screen integrated with CsvEncoder.
-- app/src/main/java/com/tirhal/ai/ui/screens/SettingsScreen.kt — shared integration point for JSON backup and settings.
+- app/src/main/java/com/tirhal/ai/ui/screens/ReportsAnalyticsScreen.kt — reports screen using CsvEncoder.
+- app/src/main/java/com/tirhal/ai/ui/screens/SettingsScreen.kt — current JSON backup/export and settings.
 - app/src/main/java/com/tirhal/ai/ui/theme/Theme.kt — current theme; PR #24 proposes configurable appearance.
 - app/src/main/AndroidManifest.xml and app/src/main/res/xml/*backup* — current Android backup policy.
 
 ## Open issues and unverified work
-- PR #27 has not been built or tested on its current head; the existing Android workflow branch filter excludes the integration target. Arrange a valid CI run or execute the Android test/build commands locally before merge.
-- PR #23's ZIP export changes the user-facing format from CSV to ZIP; compatibility and user expectation need acceptance. Preserve a standalone CSV option unless product behavior is explicitly approved.
-- PR #23 and #26 both touch ReportsAnalyticsScreen; compose changes manually and preserve all existing report fields and behavior.
-- PR #23 and #24 both touch SettingsScreen; compose changes manually and preserve backup/settings functions.
-- PR #23 branding helper, original binary logo resource, test fixture, and docs were inspected but are not committed to this branch; transfer the complete dependency unit together.
-- PR #24's button-size preference was reported as preview-only; global application is still unverified.
-- PR #24 preferences are device-local; cross-device/account synchronization is not delivered.
+- PR #27 must pass unit tests and debug build on its exact head before merge; no exact-head CI result exists.
+- CI trigger coverage must include integration-target PRs; the current base workflow excludes this target.
+- PR #23 branding can be ported as a complete dependency unit, but report ZIP must be an additional branded export option, not a replacement for standalone CSV without approval.
+- PR #23 and #27 both touch ReportsAnalyticsScreen; compose changes manually and preserve CsvEncoder and all existing report fields.
+- PR #23 and #24 both touch SettingsScreen; compose changes manually and preserve backup/settings behavior.
+- PR #24's button-size preference is preview-only; global application is unverified. Preferences are local, not cross-device/account synchronized.
 - Existing Android backup policy disables Auto Backup and excludes app data domains. Do not relax it until encrypted backup/restore is implemented and recovery-tested.
 - PR #15 and #18 require security/backup overlap review before any integration.
 - Existing JSON export/import is not a complete encrypted backup/restore workflow.
-- Notifications/events, image/video studio, AI provider quota/failover routing, and Android/Web/Windows shared-data integration are not verified as complete.
-- No application feature work from PR #23/#24 has been transplanted yet; the current feature code on this branch is the CSV export foundation only.
+- Notifications/events, image/video studio, AI provider quota/failover routing, and Android/Web/Windows shared-data integration are not verified complete.
 
 ## Next step
-Resolve CI coverage for integration-target PRs and obtain a passing Android unit-test/debug-build result for the exact PR head. Then port the complete PR #23 branding dependency unit (including the unchanged original binary logo and test fixture), compose its export changes with CsvEncoder without removing standalone CSV, and only then port PR #24 in dependency-aware batches.
+Obtain a passing Android unit-test/debug-build result for the exact PR #27 head. Then selectively port PR #23's complete branding unit while retaining standalone CSV and adding a separate branded ZIP option; afterward port PR #24 settings in dependency-aware batches and verify global button sizing.
