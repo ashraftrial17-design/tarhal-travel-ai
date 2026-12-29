@@ -21,7 +21,7 @@
 
 ## Current implementation boundary
 - This branch removes the client and booking delete actions from the Android UI and removes their direct Room DAO hard-delete methods.
-- It also removes direct DAO hard-delete methods for travelers and tickets.
+- It also removes direct DAO hard-delete methods for travelers, tickets, trips, guarantors, follow-up actions, reminders, and traveler ratings.
 - Existing database rows and schema are not modified by this safety patch; no migration or destructive data operation is included.
 - The Android code currently has no verified authenticated owner identity/authorization boundary for these local operations. Therefore this patch deliberately does not add a hidden owner bypass or pretend a local boolean is secure.
 - Permanent deletion remains disabled for everyone until authenticated owner identity, re-authentication, audit logging, dependency checks, and the archive/restore lifecycle are implemented and tested.
