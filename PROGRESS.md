@@ -6,7 +6,8 @@
 
 ## Current status
 - Repository: ashraftrial17-design/tarhal-travel-ai.
-- Integration branch: integration/tarhal-unified-platform; latest documentation head: 2d0e7d3458cbf77eb7d31b01cd426f0dd7098a32; the preceding code state is unchanged.
+- Integration branch: integration/tarhal-unified-platform; latest documented head at task start: 2d0e7d3458cbf77eb7d31b01cd426f0dd7098a32.
+- Isolated feature branch `feature/traveler-followup-edit-sms` adds an editable per-card follow-up message and opens the SMS composer with the edited body via ACTION_SENDTO; no SEND_SMS permission or automatic sending is used. Copy and WhatsApp actions also use the edited text. Build/CI verification is pending.
 - PR #30 merged into integration; merge commit 520a24fdbc0f2aeeb59da978029d234bcc506182. It hardens CSV formula neutralization after leading whitespace.
 - PR #29 merged Android Integration CI workflow; merge commit 29c1706846e33011bffd8551625769a6d776b009.
 - PR #26 merged safe CSV export foundation; merge commit 8868c861d5e429fe796dee8f5b8655261830ac05.
@@ -41,6 +42,7 @@
 - app/src/main/java/com/tirhal/ai/export/CsvEncoder.kt — UTF-8 CSV encoder.
 - app/src/test/java/com/tirhal/ai/CsvEncoderTest.kt — encoder unit tests.
 - app/src/main/java/com/tirhal/ai/ui/screens/ReportsAnalyticsScreen.kt — report CSV export.
+- app/src/main/java/com/tirhal/ai/ui/screens/FollowUpTrackingScreen.kt — follow-up message editor and WhatsApp/SMS compose actions (feature branch).
 - app/src/main/java/com/tirhal/ai/ui/screens/SettingsScreen.kt — settings and JSON export/import.
 - app/src/main/java/com/tirhal/ai/data/local/TirhalDatabase.kt and DatabaseProvider.kt — Room version and migration.
 - app/src/main/java/com/tirhal/ai/ui/theme/Theme.kt and ui/components/ScaledButtons.kt — theme and button scaling.
@@ -62,7 +64,8 @@
 - Android/Web/Windows shared-data integration and end-to-end acceptance tests remain open.
 
 ## Next step
-1. Use the exact historical v1 source at 26d60fcb51691b608be91e3d0dd40e107e04835e to generate the official Room v1 schema fixture in a controlled build; then enable schema export and add migration tests on an isolated branch. Do not hand-invent schema JSON or touch user databases.
+1. Verify the isolated follow-up editor/SMS feature with Android CI and device testing; confirm SMS opens a draft for user review without sending automatically.
+2. Use the exact historical v1 source at 26d60fcb51691b608be91e3d0dd40e107e04835e to generate the official Room v1 schema fixture in a controlled build; then enable schema export and add migration tests on an isolated branch. Do not hand-invent schema JSON or touch user databases.
 2. Validate v1-to-v2 migration preserves existing client rows and default values for all six added columns.
 3. Design encrypted backup/restore with key management and recovery tests; keep Android Auto Backup disabled meanwhile.
 4. Highest-priority data-retention issue: design client archival/soft-delete and prevent booking/ticket cascade loss; obtain approval before changing schema or delete behavior. Also review monetary Double fields and propose a precise migration.
