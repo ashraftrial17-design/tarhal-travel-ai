@@ -74,3 +74,6 @@
 - Booking stores aggregate total/paid only; no separate payer/payment allocations, supplier payables, booking-level financial-contact override, refund approval history. Ticket has no external-issuer metadata/image field; no explicit per-traveler/ticket/segment cancellation workflow.
 - Client search is local to name/phone/WhatsApp/email, not global by booking/ticket/supplier references and notes.
 - Latest PR #35 head ced8eaf: Android Integration CI 52572982984 succeeded; APK Packaging 52572982792 still in progress at last check. Do not mark PR fully green until packaging completes.
+
+- PR #35 corrected-head CI now fully passes: Android Integration CI 52572982984 and APK Packaging 52572982792 both succeeded. PR remains open; no merge.
+- PR #37 opened from isolated branch fix/crm-traveler-client-followup-relations to fix the confirmed travelerId/clientId mismatch. It resolves through Traveler.clientId, includes traveler context in follow-up display, and adds three unit tests for ID collision, multiple travelers per client and unlinked travelers. CI runs 52575493529 and 52575493548 are in progress at last check. No schema or financial changes.
