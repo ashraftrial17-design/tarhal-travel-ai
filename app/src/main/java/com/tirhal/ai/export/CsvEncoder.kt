@@ -9,12 +9,12 @@ package com.tirhal.ai.export
 internal object CsvEncoder {
     fun encode(rows: List<List<String>>): ByteArray {
         val text = buildString {
-            append('\\uFEFF')
+            append('\uFEFF')
             rows.forEach { row ->
                 append(row.joinToString(",") { field ->
                     "\"" + neutralizeFormula(field).replace("\"", "\"\"") + "\""
                 })
-                append("\\r\\n")
+                append("\r\n")
             }
         }
         return text.toByteArray(Charsets.UTF_8)
