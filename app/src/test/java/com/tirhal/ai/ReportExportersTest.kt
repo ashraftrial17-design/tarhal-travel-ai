@@ -8,6 +8,7 @@ import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.util.zip.ZipInputStream
+import javax.xml.parsers.DocumentBuilderFactory
 
 class ReportExportersTest {
     private val rows = listOf(
@@ -53,6 +54,24 @@ class ReportExportersTest {
         assertTrue(document.contains("<w:tbl>"))
         assertTrue(document.contains("أحمد علي &amp; &lt;اختبار&gt;"))
         assertTrue(entries.getValue("word/media/tarhal-logo.png").isNotEmpty())
+    }
+
+    @Test
+    fun allOfficeXmlPartsAreWellFormed() {
+        listOf(ReportFormat.EXCEL, ReportFormat.WORD).forEach { format ->
+            val output = ByteArrayOutputStream()
+            ReportExporters.writeForTest(format, rows, logoFixture, output)
+            val entries = unzip(output.toByteArray())
+            entries.filterKeys { it.endsWith(".xml") || it.endsWith(".rels") }
+                .forEach { (path, xml) ->
+                    try {
+                        DocumentBuilderFactory.newInstance().newDocumentBuilder()
+                            .parse(ByteArrayInputStream(xml.toByteArray(Charsets.UTF_8)))
+                    } catch (error: Exception) {
+                        throw AssertionError("Invalid OpenXML part: $path", error)
+                    }
+                }
+        }
     }
 
     @Test
