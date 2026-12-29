@@ -25,6 +25,7 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AssignmentTurnedIn
 import androidx.compose.material.icons.filled.ContentCopy
 import com.tirhal.ai.ui.components.ScaledButton as Button
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -34,10 +35,13 @@ import com.tirhal.ai.ui.components.ScaledOutlinedButton as OutlinedButton
 import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -248,6 +252,10 @@ fun FollowUpCardItem(
     phoneNumber: String,
     context: Context
 ) {
+    var editableMessage by remember(message) { mutableStateOf(message) }
+    var draftMessage by remember { mutableStateOf(message) }
+    var showMessageEditor by remember { mutableStateOf(false) }
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
@@ -271,7 +279,7 @@ fun FollowUpCardItem(
                     .padding(10.dp)
             ) {
                 Text(
-                    text = "💬 الرسالة الجاهزة:\n\"$message\"",
+                    text = "💬 الرسالة الجاهزة (قابلة للتعديل):\n\"$editableMessage\"",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -279,14 +287,19 @@ fun FollowUpCardItem(
 
             Spacer(modifier = Modifier.height(12.dp))
 
+            OutlinedButton(
+                onClick = { draftMessage = editableMessage; showMessageEditor = true },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("تعديل الرسالة قبل الإرسال") }
+            Spacer(modifier = Modifier.height(8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 OutlinedButton(
                     onClick = {
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        val clip = ClipData.newPlainText("رسالة ترحال", message)
+                        val clip = ClipData.newPlainText("رسالة ترحال", editableMessage)
                         clipboard.setPrimaryClip(clip)
                         Toast.makeText(context, "تم نسخ الرسالة إلى الحافظة", Toast.LENGTH_SHORT).show()
                     },
@@ -301,9 +314,9 @@ fun FollowUpCardItem(
                     onClick = {
                         val cleanPhone = phoneNumber.replace(Regex("[^0-9]"), "")
                         val uri = if (cleanPhone.isNotBlank()) {
-                            Uri.parse("https://api.whatsapp.com/send?phone=$cleanPhone&text=${Uri.encode(message)}")
+                            Uri.parse("https://api.whatsapp.com/send?phone=$cleanPhone&text=${Uri.encode(editableMessage)}")
                         } else {
-                            Uri.parse("https://api.whatsapp.com/send?text=${Uri.encode(message)}")
+                            Uri.parse("https://api.whatsapp.com/send?text=${Uri.encode(editableMessage)}")
                         }
                         val intent = Intent(Intent.ACTION_VIEW, uri)
                         try {
@@ -318,8 +331,54 @@ fun FollowUpCardItem(
                     Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.height(16.dp), tint = Color.White)
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("WhatsApp", color = Color.White)
-                }
+                )
+
+                OutlinedButton(
+                    onClick = {
+                        val smsPhone = phoneNumber.replace(Regex("[^0-9+]"), "")
+                        if (smsPhone.isBlank()) {
+                            Toast.makeText(context, "لا يوجد رقم هاتف صالح لإرسال SMS", Toast.LENGTH_SHORT).show()
+                        } else {
+                            val smsIntent = Intent(Intent.ACTION_SENDTO).apply {
+                                data = Uri.parse("smsto:$smsPhone")
+                                putExtra("sms_body", editableMessage)
+                            }
+                            try {
+                                context.startActivity(smsIntent)
+                            } catch (_: Exception) {
+                                Toast.makeText(context, "لا يوجد تطبيق رسائل SMS متاح على الجهاز", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    },
+                    modifier = Modifier.weight(1f)
+                ) { Text("SMS") }
             }
         }
+    }
+
+    if (showMessageEditor) {
+        AlertDialog(
+            onDismissRequest = { showMessageEditor = false },
+            title = { Text("تعديل رسالة المتابعة") },
+            text = {
+                OutlinedTextField(
+                    value = draftMessage,
+                    onValueChange = { draftMessage = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 4,
+                    maxLines = 8,
+                    label = { Text("نص الرسالة") }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    editableMessage = draftMessage
+                    showMessageEditor = false
+                }) { Text("حفظ التعديل") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showMessageEditor = false }) { Text("إلغاء") }
+            }
+        )
     }
 }
