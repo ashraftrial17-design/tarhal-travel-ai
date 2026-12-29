@@ -6,14 +6,14 @@
 
 ## Current status
 - Repository: ashraftrial17-design/tarhal-travel-ai.
-- Integration branch: integration/tarhal-unified-platform; verified head: 72aac3f232044017a11837c4b9e6c6a950d6d021.
+- Integration branch: integration/tarhal-unified-platform; latest documentation head: 2d0e7d3458cbf77eb7d31b01cd426f0dd7098a32; the preceding code state is unchanged.
 - PR #30 merged into integration; merge commit 520a24fdbc0f2aeeb59da978029d234bcc506182. It hardens CSV formula neutralization after leading whitespace.
 - PR #29 merged Android Integration CI workflow; merge commit 29c1706846e33011bffd8551625769a6d776b009.
 - PR #26 merged safe CSV export foundation; merge commit 8868c861d5e429fe796dee8f5b8655261830ac05.
 - PR #28 merged settings center, global button scaling, and original-logo verification in JSON backup; merge commit 11f34d20d8151c5d865a2a19b2ebe0717b787453.
 - PR #28 exact-head workflow run 52519469478 succeeded: unit tests, Debug APK, unsigned Release APK, Debug APK integrity/signature verification, and Android API 30 emulator install/launch smoke test.
 - PR #30 exact-head CI runs 52539961777 and 52539961876 succeeded: Android unit tests, Debug/unsigned Release APK builds, Debug APK integrity verification, and Android emulator install/launch smoke test. Artifacts retained until 2027-03-29.
-- Post-merge push CI run 52543173959 (run 10) on exact integration head dc6e99e1345d31e7a415cad6d6b86e73ad965c1a completed successfully. Unit tests and Debug APK assembly both passed. No artifacts were returned for this run.
+- Post-merge push CI run 52543173959 (run 10) on integration head dc6e99e1345d31e7a415cad6d6b86e73ad965c1a completed successfully. A later documentation-only commit 629132217039bce337782d311f6ebf9a6672bfba also passed CI run 52544060270 (run 12): unit tests and Debug APK assembly succeeded. Run 52545988427 (run 17), associated with the subsequent documentation update on its parent commit 72aac3f232044017a11837c4b9e6c6a950d6d021, was still running unit tests at last check; no successful CI is yet confirmed for latest docs head 2d0e7d3458cbf77eb7d31b01cd426f0dd7098a32.
 - PR #27 remains open on integration/safe-reconciliation-20261228, but its branch is diverged and GitHub reports mergeable=false. Its useful CSV formula-neutralization delta was ported and merged separately as PR #30; do not merge #27 wholesale.
 - PR #23 and #24 remain open but branding/settings work was selectively ported through PR #28; do not merge old PRs wholesale.
 - PR #15 and #18 remain open against Main and overlap security/backup work; neither is approved for integration.
