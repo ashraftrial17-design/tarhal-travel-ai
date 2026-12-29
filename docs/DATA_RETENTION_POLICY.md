@@ -1,36 +1,35 @@
-# Data Retention and Owner-Controlled Deletion Policy
+# Data Retention and Safe Deletion Policy
 
 ## Non-negotiable rule
-- Keep customer, traveler, booking, ticket, payment, trip, and follow-up history by default.
-- Staff and managers may not permanently delete records.
-- Permanent deletion is reserved for an authenticated organization owner, with explicit confirmation and an audit trail.
-- If the app cannot prove the current user's authenticated owner role, permanent deletion must remain unavailable to everyone (fail closed).
+- Preserve customer, traveler, booking, ticket, payment, trip, and follow-up history by default.
+- Deletion is not restricted to the organization owner alone. The ability to archive or request deletion follows the organization's configured role and permission policy.
+- Any deletion path must prove that linked customer, booking, traveler, ticket, payment, and accounting history remains intact before it can proceed.
+- If dependencies cannot be checked or retention safety cannot be proven, block the destructive operation and offer reversible archive instead.
 
 ## Safe lifecycle
 1. Archive/hide: reversible, does not delete rows or linked records; record who archived and when.
-2. Restore: owner or authorized staff can restore an archived record according to organization policy.
-3. Permanent purge: owner-only, re-authentication, typed confirmation, dependency preview, retention/legal checks, verified backup, and immutable audit event.
-4. Financial records, issued tickets, and completed travel history should normally be retained; where legal erasure is required, use a controlled redaction/anonymization workflow that preserves accounting integrity.
+2. Restore: available to roles authorized by the organization's permission policy.
+3. Delete: available only to roles granted the relevant permission by the organization, after dependency preview, retention checks, and a verified backup where applicable. It must not cascade-delete linked history.
+4. Financial records, issued tickets, and completed travel history remain retained; where erasure is legally required, use a controlled redaction/anonymization workflow that preserves accounting integrity.
 
 ## Relationship protection
 - A client must never be physically deleted while bookings, travelers, follow-ups, or financial history refer to it.
 - A booking must never cascade-delete tickets or payment/history records.
 - A traveler must never cascade-delete issued tickets.
-- Foreign-key cascades are not an authorization mechanism. Owner authorization and retention checks must happen before any purge.
-- Organization and branch scope must be validated server-side for multi-company use; a client-side role flag is not sufficient.
+- Organization and branch scope must be validated before any cross-record operation.
+- Foreign-key cascades must not be used to implement user-facing deletion.
 
 ## Current implementation boundary
-- This branch removes the client and booking delete actions from the Android UI and removes their direct Room DAO hard-delete methods.
-- It also removes direct DAO hard-delete methods for travelers, tickets, trips, guarantors, follow-up actions, reminders, and traveler ratings.
+- The safety branch removes the client and booking delete actions from the Android UI and removes direct Room DAO hard-delete methods for reviewed record types.
 - Existing database rows and schema are not modified by this safety patch; no migration or destructive data operation is included.
-- The Android code currently has no verified authenticated owner identity/authorization boundary for these local operations. Therefore this patch deliberately does not add a hidden owner bypass or pretend a local boolean is secure.
-- Permanent deletion remains disabled for everyone until authenticated owner identity, re-authentication, audit logging, dependency checks, and the archive/restore lifecycle are implemented and tested.
-- The client-to-booking and booking/traveler-to-ticket cascade constraints remain in the existing schema. They are dormant only because the corresponding direct DAO hard-delete entry points are removed; a later migration must replace destructive cascades with retention-safe relationships after a generated Room schema fixture and migration tests are ready.
+- This is a temporary fail-safe while reversible archive/restore and dependency-safe deletion are implemented; it does not establish an owner-only deletion policy.
+- Client-to-booking and booking/traveler-to-ticket cascade constraints remain in the existing schema. A later migration must replace destructive cascades after official Room schema fixtures and migration tests are ready.
+- Deletion remains unavailable in this patch until the archive/restore lifecycle and retention checks are implemented and tested. This is a data-safety gate, not an owner-only rule.
 
-## Required follow-up before enabling owner deletion
+## Required follow-up before enabling deletion
 - Implement persistent archive/restore fields and a reviewed Room migration using generated schema fixtures.
 - Add migration tests proving every existing row and relationship survives upgrade.
-- Add authenticated owner role resolution and organization/branch scoping; deny by default.
-- Add owner re-authentication, explicit typed confirmation, dependency preview, and append-only audit events.
+- Implement role-based permission checks according to the organization's policy.
+- Add dependency previews and audit events for deletion requests.
 - Replace cascade deletion paths and test client -> booking -> ticket and traveler -> ticket retention.
-- Add backup/restore and recovery tests before any purge capability is enabled.
+- Add backup/restore and recovery tests before enabling irreversible deletion.
