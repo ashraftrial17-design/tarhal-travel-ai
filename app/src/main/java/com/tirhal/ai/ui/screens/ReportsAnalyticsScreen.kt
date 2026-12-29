@@ -68,7 +68,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tirhal.ai.data.local.DatabaseProvider
-import com.tirhal.ai.export.CsvEncoder
+import com.tirhal.ai.export.ReportExporters
+import com.tirhal.ai.export.ReportFormat
 import com.tirhal.ai.data.local.entity.BookingEntity
 import com.tirhal.ai.data.local.entity.ClientEntity
 import com.tirhal.ai.data.local.entity.TripEntity
@@ -143,45 +144,56 @@ fun ReportsAnalyticsScreen(
         }
     }
 
-    // Report Export Launcher
-    val exportLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("text/csv")
-    ) { uri ->
-        uri?.let {
-            scope.launch(Dispatchers.IO) {
-                try {
-                    val rows = buildList {
-                        add(listOf("Booking Reference", "Client Name", "Trip Code", "Date", "Total Amount", "Paid Amount", "Status"))
-                        filteredBookings.forEach { booking ->
-                            val clientName = clientsList.find { client -> client.id == booking.clientId }?.fullName ?: "Unknown"
-                            val tripCode = tripsList.find { trip -> trip.id == booking.tripId }?.tripCode ?: "Unknown"
-                            add(
-                                listOf(
-                                    booking.bookingReference,
-                                    clientName,
-                                    tripCode,
-                                    booking.bookingDate,
-                                    booking.totalAmount.toString(),
-                                    booking.paidAmount.toString(),
-                                    booking.status
-                                )
-                            )
-                        }
-                    }
-                    val csvBytes = CsvEncoder.encode(rows)
-                    context.contentResolver.openOutputStream(it)?.use { stream ->
-                        stream.write(csvBytes)
-                    }
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(context, "تم تصدير التقرير بنجاح!", Toast.LENGTH_SHORT).show()
-                    }
-                } catch (e: Exception) {
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(context, "خطأ في التصدير: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
-                    }
+    var showExportDialog by remember { mutableStateOf(false) }
+    val reportRows = remember(filteredBookings, clientsList, tripsList) {
+        buildList {
+            add(listOf("رقم الحجز", "اسم العميل", "رمز الرحلة", "التاريخ", "الإجمالي", "المدفوع", "الحالة"))
+            filteredBookings.forEach { booking ->
+                val clientName = clientsList.find { it.id == booking.clientId }?.fullName ?: "غير معروف"
+                val tripCode = tripsList.find { it.id == booking.tripId }?.tripCode ?: "غير معروف"
+                add(listOf(booking.bookingReference, clientName, tripCode, booking.bookingDate,
+                    booking.totalAmount.toString(), booking.paidAmount.toString(), booking.status))
+            }
+        }
+    }
+
+    fun saveReport(uri: Uri?, format: ReportFormat) {
+        if (uri == null) return
+        scope.launch(Dispatchers.IO) {
+            try {
+                context.contentResolver.openOutputStream(uri)?.use { stream ->
+                    ReportExporters.write(context, format, reportRows, stream)
+                } ?: error("تعذر فتح ملف الحفظ")
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(context, "تم تصدير التقرير بصيغة ${format.label} بنجاح", Toast.LENGTH_SHORT).show()
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(context, "تعذر التصدير: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
                 }
             }
         }
+    }
+
+    val excelLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(ReportFormat.EXCEL.mimeType)) { saveReport(it, ReportFormat.EXCEL) }
+    val wordLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(ReportFormat.WORD.mimeType)) { saveReport(it, ReportFormat.WORD) }
+    val pdfLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(ReportFormat.PDF.mimeType)) { saveReport(it, ReportFormat.PDF) }
+    val csvLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(ReportFormat.CSV.mimeType)) { saveReport(it, ReportFormat.CSV) }
+
+    if (showExportDialog) {
+        AlertDialog(
+            onDismissRequest = { showExportDialog = false },
+            title = { Text("اختر صيغة التصدير") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = { showExportDialog = false; excelLauncher.launch("tirhal_report_${System.currentTimeMillis()}.xlsx") }) { Text("Excel (.xlsx)") }
+                    TextButton(onClick = { showExportDialog = false; wordLauncher.launch("tirhal_report_${System.currentTimeMillis()}.docx") }) { Text("Word (.docx)") }
+                    TextButton(onClick = { showExportDialog = false; pdfLauncher.launch("tirhal_report_${System.currentTimeMillis()}.pdf") }) { Text("PDF (.pdf)") }
+                    TextButton(onClick = { showExportDialog = false; csvLauncher.launch("tirhal_report_${System.currentTimeMillis()}.csv") }) { Text("CSV (.csv)") }
+                }
+            },
+            confirmButton = {}
+        )
     }
 
     Column(
@@ -208,7 +220,7 @@ fun ReportsAnalyticsScreen(
                 IconButton(onClick = { refreshKey++ }) {
                     Icon(Icons.Default.Refresh, contentDescription = "تحديث البيانات", tint = MaterialTheme.colorScheme.primary)
                 }
-                IconButton(onClick = { exportLauncher.launch("tirhal_report_${System.currentTimeMillis()}.csv") }) {
+                IconButton(onClick = { showExportDialog = true }) {
                     Icon(Icons.Default.Download, contentDescription = "تصدير التقرير", tint = MaterialTheme.colorScheme.primary)
                 }
             }
