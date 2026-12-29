@@ -49,6 +49,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tirhal.ai.data.local.DatabaseProvider
 import com.tirhal.ai.data.local.entity.ClientEntity
+import com.tirhal.ai.data.local.entity.TravelerEntity
+import com.tirhal.ai.data.local.relations.clientForFollowUp
 
 @Composable
 fun FollowUpTrackingScreen() {
@@ -56,6 +58,7 @@ fun FollowUpTrackingScreen() {
     val database = remember { DatabaseProvider.getDatabase(context) }
 
     val clientsList by database.clientDao().getAllClients().collectAsState(initial = emptyList())
+    val travelersList by database.travelerDao().getAllTravelers().collectAsState(initial = emptyList())
     val bookingsList by database.bookingDao().getAllBookings().collectAsState(initial = emptyList())
     val followUpsList by database.followUpActionDao().getAllFollowUpActions().collectAsState(initial = emptyList())
 
@@ -89,7 +92,7 @@ fun FollowUpTrackingScreen() {
         Spacer(modifier = Modifier.height(16.dp))
 
         when (selectedTabIndex) {
-            0 -> TodayActionsSection(clientsList, followUpsList, context)
+            0 -> TodayActionsSection(clientsList, travelersList, followUpsList, context)
             1 -> PendingPaymentsSection(clientsList, bookingsList, context)
             2 -> PostTripFollowUpSection(clientsList, bookingsList, context)
             3 -> ExpectedReturnSection(clientsList, bookingsList, context)
@@ -100,6 +103,7 @@ fun FollowUpTrackingScreen() {
 @Composable
 fun TodayActionsSection(
     clients: List<ClientEntity>,
+    travelers: List<TravelerEntity>,
     followUps: List<com.tirhal.ai.data.local.entity.FollowUpActionEntity>,
     context: Context
 ) {
@@ -117,15 +121,17 @@ fun TodayActionsSection(
     } else {
         LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             items(followUps) { action ->
-                val client = clients.find { it.id == action.travelerId }
-                val clientName = client?.fullName ?: "عميل"
-                val phone = client?.whatsappNumber ?: client?.phoneNumber ?: ""
+                val traveler = travelers.find { it.id == action.travelerId }
+                val client = clientForFollowUp(action, travelers, clients)
+                val clientName = client?.fullName ?: traveler?.fullName ?: "عميل"
+                val travelerLabel = traveler?.fullName?.let { " | المسافر: $it" } ?: ""
+                val phone = client?.whatsappNumber ?: client?.phoneNumber ?: traveler?.phoneNumber ?: ""
 
                 val message = "مرحبًا أستاذ ${clientName}، نود تذكيرك بخصوص: ${action.description} - مكتب ترحال AI للخدمات والسفريات."
 
                 FollowUpCardItem(
                     title = "مهمة: ${action.actionType}",
-                    subtitle = "العميل: $clientName | التاريخ: ${action.dueDate}",
+                    subtitle = "العميل: $clientName$travelerLabel | التاريخ: ${action.dueDate}",
                     description = action.description,
                     message = message,
                     phoneNumber = phone,
