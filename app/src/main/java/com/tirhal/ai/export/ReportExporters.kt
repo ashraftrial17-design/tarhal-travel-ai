@@ -46,12 +46,17 @@ internal object ReportExporters {
 
     private fun writeInternal(format: ReportFormat, rows: List<List<String>>, logoPng: ByteArray, logo: Bitmap?, output: OutputStream) {
         when (format) {
-            ReportFormat.CSV -> output.write(CsvEncoder.encode(rows))
+            ReportFormat.CSV -> {
+                output.write(CsvEncoder.encode(rows))
+                output.flush()
+            }
             ReportFormat.EXCEL -> writeXlsx(rows, logoPng, output)
             ReportFormat.WORD -> writeDocx(rows, logoPng, output)
-            ReportFormat.PDF -> writePdf(rows, requireNotNull(logo) { "PDF export requires the verified official logo bitmap" }, output)
+            ReportFormat.PDF -> {
+                writePdf(rows, requireNotNull(logo) { "PDF export requires the verified official logo bitmap" }, output)
+                output.flush()
+            }
         }
-        output.flush()
     }
 
     private fun writeXlsx(rows: List<List<String>>, logoPng: ByteArray, output: OutputStream) {
