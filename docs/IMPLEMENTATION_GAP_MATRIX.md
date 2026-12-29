@@ -25,9 +25,22 @@ The recursive integration source tree contained no first-class modules/entities 
 - Supplier profiles, supplier rates/contracts, invoices, payables, payment allocations, or supplier reconciliation.
 - Multi-payer booking payments, payer identity, refunds/partial refunds, adjustment approvals, or immutable financial posting ledger.
 - Organization/branch membership and roles, permission-scoped global search, or server-side contact history.
-- Web or Windows application targets and shared-data synchronization implementation.
+- Shared-data synchronization implementation. Separate Web/Windows shell foundations exist on an unmerged feature branch, audited below.
 
 These are snapshot findings only. Before implementing, search all open feature branches and relevant history for reusable work; do not conclude a feature is absent from every branch based on this snapshot.
+
+## Unmerged branch inventory — reusable work, not integration-ready
+
+The following branches were found in the repository branch inventory. They are not part of the inspected integration snapshot and have no open PR targeting integration unless stated otherwise.
+
+| Branch | Reusable work found | Verified limitation / next gate |
+|---|---|---|
+| `feature/web-windows-foundation` | React/Vite Arabic RTL web shell, navigation, official logo and Arabic fonts; Tauri 2 Windows desktop wrapper; workflow for web typecheck/unit/E2E/build and Windows installer. | Web app explicitly labels itself a local demo shell; it has no operational data/auth/API connection. Windows installer build succeeded, but artifact upload failed because workflow path omitted `platforms/windows/`. Fixed that exact path in commit `8e2407255a6cefbc7cb4610c4536e74c0b22145e`; rerun is pending. |
+| `feature/tarhal-ai-gateway` | Android gateway contract/router and Supabase Edge Function scaffold with request limits, origin allowlist, auth token verification, fail-closed authorization, cancellation handling and security tests. Server checks run `51989819140` and Android run `51989819126` succeeded on the branch head. | The function deliberately returns policy unavailable: organization/branch membership authorization, durable idempotency, atomic quota/budget reservation, sensitive-data classification/redaction, provider adapters, usage/audit storage and deployment are not implemented. It is not an operational AI service. |
+| `security/passport-field-encryption` | AES-GCM Android Keystore encryption, HMAC lookup token, secure traveler repository, transactional legacy-value initializer, v2→v3 migration adding nullable lookup HMAC, and instrumentation tests. | Branch is unmerged and its Room schema version is 3 (integration is v2). APK workflow passed on its head, but no proof yet that every UI/DAO access path uses the secure repository, or that populated v2→v3 migration runs on a device. Must reconcile with PR #38's v1/v2 schema baseline before any integration proposal. |
+| `brand/official-identity` | Official logo and brand guideline assets. | Needs checksum/asset-use audit against the approved original logo before selecting files; do not replace the official logo from a branch snapshot alone. |
+
+These findings prevent duplicate implementation, but do not authorize merging these branches wholesale. Any port must be selective, based on exact files/dependencies and tests, with explicit review of schema and security impacts.
 
 ## Dependency-ordered delivery plan
 
