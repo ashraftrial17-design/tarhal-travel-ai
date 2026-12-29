@@ -76,7 +76,7 @@
 - PR #35 corrected head ced8eaf has both required CI workflows passing: 52572982984 and 52572982792.
 
 - PR #35 corrected-head CI now fully passes: Android Integration CI 52572982984 and APK Packaging 52572982792 both succeeded. PR remains open; no merge.
-- PR #37 exact head 72b69d37565ad52877eaf570b21ad9fdaa17e971: fixes follow-up ownership through Traveler.clientId and adds unit tests for colliding IDs, multiple travelers and unlinked travelers. CI 52575626286 and 52575626343 remain in progress; no schema or financial changes.
+- PR #37 exact head 72b69d37565ad52877eaf570b21ad9fdaa17e971: fixes follow-up ownership through Traveler.clientId and adds unit tests for colliding IDs, multiple travelers and unlinked travelers. Integration CI 52575626286 passed; APK Packaging 52575626343 remains in progress; no schema or financial changes.
 
 - Added read-only Room migration audit docs/ROOM_MIGRATION_AUDIT.md: verified v1→v2 adds six client columns only; Traveler/Booking/Ticket entity sources unchanged; schema export remains disabled and schema JSON/migration fixture are missing. Next safe step is schema export + generated v1/v2 artifacts + migration instrumentation test, with no data/schema mutation in this audit.
 
