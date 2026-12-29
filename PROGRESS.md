@@ -6,7 +6,7 @@
 
 ## Current status
 - Repository: ashraftrial17-design/tarhal-travel-ai.
-- Integration branch: integration/tarhal-unified-platform. Current safety work is isolated on security/owner-controlled-retention-20261229; no changes have been merged.
+- Integration branch: integration/tarhal-unified-platform at base commit ce4ae69b36c786901e50ae2a8fed6487d2ecfb3e. Owner-controlled retention safety work is isolated in PR #35 on security/owner-controlled-retention-20261229; it is not merged.
 - PR #30 merged into integration; merge commit 520a24fdbc0f2aeeb59da978029d234bcc506182. It hardens CSV formula neutralization after leading whitespace.
 - PR #29 merged Android Integration CI workflow; merge commit 29c1706846e33011bffd8551625769a6d776b009.
 - PR #26 merged safe CSV export foundation; merge commit 8868c861d5e429fe796dee8f5b8655261830ac05.
