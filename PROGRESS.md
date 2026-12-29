@@ -7,6 +7,9 @@
 ## Current status
 - Repository: ashraftrial17-design/tarhal-travel-ai.
 - Integration branch: integration/tarhal-unified-platform.
+- Active isolated feature branch: feature/report-export-formats (based on the integration branch); adds a report format chooser and initial XLSX, DOCX, PDF writers while retaining CSV.
+- Added unit tests for XLSX/DOCX OpenXML package contents and CSV compatibility. GitHub Actions verification is pending; PDF rendering is not yet covered by a runtime test.
+- Report exports currently use the same filtered booking rows as the prior CSV export. Official logo embedding and centralized branding validation for XLSX/DOCX/PDF are not implemented yet.
 - Current integration head (after PR #28): 11f34d20d8151c5d865a2a19b2ebe0717b787453.
 - PR #29 merged Android Integration CI workflow; merge commit 29c1706846e33011bffd8551625769a6d776b009.
 - PR #26 merged safe CSV export foundation; merge commit 8868c861d5e429fe796dee8f5b8655261830ac05.
@@ -39,6 +42,8 @@
 - app/build.gradle.kts — Android build and release signing configuration.
 - .gitignore — ignores local build output and signing-secret files.
 - app/src/main/java/com/tirhal/ai/export/CsvEncoder.kt — UTF-8 CSV encoder.
+- app/src/main/java/com/tirhal/ai/export/ReportExporters.kt — XLSX, DOCX, PDF, and CSV writers (feature branch; pending CI).
+- app/src/test/java/com/tirhal/ai/ReportExportersTest.kt — OpenXML and CSV compatibility tests.
 - app/src/test/java/com/tirhal/ai/CsvEncoderTest.kt — encoder unit tests.
 - app/src/main/java/com/tirhal/ai/ui/screens/ReportsAnalyticsScreen.kt — report CSV export.
 - app/src/main/java/com/tirhal/ai/ui/screens/SettingsScreen.kt — settings and JSON export/import.
@@ -52,14 +57,14 @@
 - Preferences are currently device-local; cross-device/account and organization policy synchronization is not verified.
 - JSON export/import is not a complete encrypted backup/restore workflow; recovery testing remains required.
 - Existing Android backup policy disables Auto Backup; do not relax it until encrypted backup/restore is implemented and recovery-tested.
-- Logo branding is verified in JSON backup only; coverage across every export format remains incomplete.
+- Logo branding is verified in JSON backup only; the new report formats do not yet embed the official logo or call centralized branding validation.
 - Booking amounts are stored/exported as Double, contrary to the no-floating-point-money decision; any schema/data conversion requires separate approval.
 - Notifications/events and scheduled reminders are not verified complete.
 - Image/video studio and AI provider quota/failover routing are not verified complete.
 - Android/Web/Windows shared-data integration and end-to-end acceptance tests remain open.
 
 ## Next step
-1. Verify completion of integration CI run 52538916996.
-2. Extract only the formula-injection hardening delta from PR #27 into a fresh branch from the current integration head, if tests confirm it improves the existing encoder; do not merge the diverged PR wholesale.
-3. Prepare a focused physical-device acceptance checklist for the user; do not claim device verification before evidence.
-4. Continue security/backup review only on isolated branches; keep Main and Supabase untouched.
+1. Run CI on feature/report-export-formats and fix any compile or test failures.
+2. Add the verified original Tarhal logo to XLSX, DOCX, and PDF through the existing branding validator without altering the source asset.
+3. Add PDF runtime verification and test the saved files on the user's Android tablet before merge.
+4. Keep the feature PR separate from Main and Supabase; request approval before merging into integration.
