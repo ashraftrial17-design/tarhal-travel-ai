@@ -57,7 +57,13 @@ internal object ReportExporters {
             val body = buildString {
                 append("""<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>""")
                 append(paragraph("ترحال AI — تقرير الحجوزات", true))
-                rows.forEachIndexed { index, row -> append(paragraph(row.joinToString("     |     "), index == 0)) }
+                append("""<w:tbl><w:tblPr><w:bidiVisual/><w:tblBorders><w:top w:val="single" w:sz="4"/><w:left w:val="single" w:sz="4"/><w:bottom w:val="single" w:sz="4"/><w:right w:val="single" w:sz="4"/><w:insideH w:val="single" w:sz="4"/><w:insideV w:val="single" w:sz="4"/></w:tblBorders></w:tblPr>""")
+                rows.forEachIndexed { index, row ->
+                    append("<w:tr>")
+                    row.forEach { cell -> append(wordCell(cell, index == 0)) }
+                    append("</w:tr>")
+                }
+                append("</w:tbl>")
                 append("""<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="900" w:right="900" w:bottom="900" w:left="900"/></w:sectPr></w:body></w:document>""")
             }
             z.text("word/document.xml", body)
@@ -67,6 +73,11 @@ internal object ReportExporters {
     private fun paragraph(value: String, bold: Boolean): String {
         val boldXml = if (bold) "<w:b/>" else ""
         return "<w:p><w:pPr><w:bidi/></w:pPr><w:r><w:rPr>$boldXml<w:rtl/><w:rFonts w:ascii=\"Arial\" w:hAnsi=\"Arial\" w:cs=\"Arial\"/></w:rPr><w:t xml:space=\"preserve\">${xml(value)}</w:t></w:r></w:p>"
+    }
+
+    private fun wordCell(value: String, bold: Boolean): String {
+        val boldXml = if (bold) "<w:b/>" else ""
+        return "<w:tc><w:tcPr><w:tcW w:w=\"2400\" w:type=\"dxa\"/></w:tcPr><w:p><w:pPr><w:bidi/></w:pPr><w:r><w:rPr>$boldXml<w:rtl/><w:rFonts w:ascii=\"Arial\" w:hAnsi=\"Arial\" w:cs=\"Arial\"/></w:rPr><w:t xml:space=\"preserve\">${xml(value)}</w:t></w:r></w:p></w:tc>"
     }
 
     private fun writePdf(rows: List<List<String>>, output: OutputStream) {
