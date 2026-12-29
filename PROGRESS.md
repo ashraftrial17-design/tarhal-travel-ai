@@ -9,7 +9,7 @@
 - Integration branch: integration/tarhal-unified-platform; latest verified base head: ce4ae69b36c786901e50ae2a8fed6487d2ecfb3e.
 - Active isolated feature branch: feature/report-export-formats-integration-current, recreated directly from the latest integration head to avoid earlier branch divergence.
 - Adds Excel (.xlsx), Word (.docx), PDF (.pdf), and retains CSV from the existing filtered booking report. XLSX/DOCX/PDF embed the SHA-256-verified official logo and support Arabic RTL.
-- Unit tests cover Office package structure and CSV compatibility; Android instrumented tests cover PDF runtime output, embedded branding, Arabic content, and invalid-logo rejection. Verification on this refreshed branch is pending CI.
+- Unit tests cover Office package structure and CSV compatibility. Initial exact-head CI passed unit tests and APK builds, but emulator instrumentation exposed a test-only Kotlin type error: the ZIP helper decoded binary PNG bytes as String, then passed String to BitmapFactory. Fixed by retaining ZIP entries as ByteArray and decoding only XML entries as UTF-8 in commit b603dd83d49d247513a6598e4d82a7108263dd91. Rerun CI and instrumented tests are pending.
 - PR #30 merged into integration; merge commit 520a24fdbc0f2aeeb59da978029d234bcc506182. It hardens CSV formula neutralization after leading whitespace.
 - PR #29 merged Android Integration CI workflow; merge commit 29c1706846e33011bffd8551625769a6d776b009.
 - PR #26 merged safe CSV export foundation; merge commit 8868c861d5e429fe796dee8f5b8655261830ac05.
@@ -68,7 +68,7 @@
 - Android/Web/Windows shared-data integration and end-to-end acceptance tests remain open.
 
 ## Next step
-1. Run Android Integration CI and APK Packaging workflow on the refreshed report-export branch; verify unit tests, APK build, and connected instrumentation tests.
-2. If CI passes, install only the newly generated APK and verify saving/opening XLSX, DOCX, PDF, and CSV on the user's tablet; the earlier app installation/navigation check remains valid and need not be repeated.
+1. Verify exact-head CI for fix commit b603dd83d49d247513a6598e4d82a7108263dd91; confirm connectedDebugAndroidTest passes and review its generated logs/screenshots.
+2. If CI passes, install only the newly generated APK and verify saving/opening XLSX, DOCX, PDF, and CSV on the user's tablet; earlier app installation/navigation verification need not be repeated.
 3. Keep the report feature isolated; do not merge until CI, actual file-opening tests, review, and explicit user approval.
 4. Continue separate work on Room migrations, encrypted backup/restore, data retention, monetary types, reminders, AI studio/failover, and Android/Web/Windows integration.
