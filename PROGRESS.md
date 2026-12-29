@@ -14,6 +14,7 @@
 - PR #28 exact-head workflow run 52519469478 succeeded: unit tests, Debug APK, unsigned Release APK, Debug APK integrity/signature verification, and Android API 30 emulator install/launch smoke test.
 - Run 52519469478 produced artifacts: tarhal-debug-apk (17,323,283 bytes), tarhal-release-apk (11,483,861 bytes), and tarhal-smoke-test. Artifacts are retained by GitHub until 2027-03-29.
 - PR #30 exact-head CI runs 52539961777 and 52539961876 succeeded: Android unit tests, Debug/unsigned Release APK builds, Debug APK integrity verification, and Android emulator install/launch smoke test. Artifacts: tarhal-debug-apk (17,324,098 bytes), tarhal-release-apk (11,484,059 bytes), tarhal-smoke-test; retained until 2027-03-29. These checks ran on PR head 95398cd063843cfea979e62a1f196b3066f630ed, before merge.
+- Post-merge push CI run 52542760979 was cancelled because a subsequent push entered the same workflow concurrency group; latest run 52542841723 is still in progress (unit tests running). Do not treat post-merge CI as passed until this run completes.
 - PR #27 remains open on integration/safe-reconciliation-20261228, but its branch is diverged from integration (17 commits ahead, 12 behind) and GitHub reports mergeable=false. Its diff currently contains CLAUDE.md, PROGRESS.md, CsvEncoder.kt, CsvEncoderTest.kt, and ReportsAnalyticsScreen.kt in the PR history; the base already has a CSV encoder/export. Do not merge wholesale. The whitespace formula-neutralization delta has now been ported and merged separately as PR #30; do not merge #27 wholesale.
 - PR #23 and PR #24 remain open but their branding/settings work was selectively ported through PR #28; do not merge the old PRs wholesale. Closing superseded PRs requires a separate cleanup decision.
 - PR #15 and #18 remain open against Main and overlap security/backup work; neither is approved for integration. Review their exact diffs and dependencies before any port.
@@ -51,15 +52,18 @@
 - A signed production Release APK has not been verified; the CI Release artifact is unsigned.
 - Preferences are currently device-local; cross-device/account and organization policy synchronization is not verified.
 - JSON export/import is not a complete encrypted backup/restore workflow; recovery testing remains required.
-- Existing Android backup policy disables Auto Backup; do not relax it until encrypted backup/restore is implemented and recovery-tested.
+- Existing Android backup policy disables Auto Backup and excludes all local data; this reduces automatic exposure but means there is no automatic device/cloud recovery. Keep it disabled until encrypted backup/restore is implemented and recovery-tested.
 - Logo branding is verified in JSON backup only; coverage across every export format remains incomplete.
-- Booking amounts are stored/exported as Double, contrary to the no-floating-point-money decision; any schema/data conversion requires separate approval.
+- Booking/trip/ticket monetary fields still use Double, contrary to the no-floating-point-money decision; conversion needs a reviewed migration and separate approval.
+- Room schema export is disabled (`exportSchema = false`), and no dedicated Room migration test was found in the reviewed test search; the v1-to-v2 migration has not been validated against a preserved v1 database.
+- Entity review found cascading deletes from clients to bookings and from bookings/travelers to tickets; assess against the required financial/history retention policy before enabling destructive deletion flows.
 - Notifications/events and scheduled reminders are not verified complete.
 - Image/video studio and AI provider quota/failover routing are not verified complete.
 - Android/Web/Windows shared-data integration and end-to-end acceptance tests remain open.
 
 ## Next step
-1. Verify CI on the post-merge integration commit; PR-head CI passed, but no post-merge push run is yet evidenced.
-2. Review Android backup/encryption and migration safety from PRs #15/#18 without merging or changing manifests/databases until separately approved.
-3. Prepare and execute physical-device acceptance when a device is connected; emulator smoke test is not physical-device evidence.
-4. Continue export-logo coverage, encrypted backup/restore, reminders, media studio, AI quota/failover, and Android/Web/Windows integration in isolated, tested increments.
+1. Await completion of post-merge CI run 52542841723; run 52542760979 was cancelled by workflow concurrency.
+2. Add Room schema export and migration tests on an isolated branch; first reconstruct/obtain the exact v1 schema and test data. Do not modify production data.
+3. Design encrypted backup/restore with key management and recovery tests; keep Android Auto Backup disabled meanwhile.
+4. Review cascade-delete behavior and monetary Double fields; propose non-destructive, migration-safe fixes for approval.
+5. Continue physical-device acceptance, export-logo coverage, reminders, media studio, AI quota/failover, and Android/Web/Windows integration in isolated, tested increments.
