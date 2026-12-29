@@ -6,7 +6,7 @@
 
 ## Current status
 - Repository: ashraftrial17-design/tarhal-travel-ai.
-- Integration branch: integration/tarhal-unified-platform; verified head: 629132217039bce337782d311f6ebf9a6672bfba.
+- Integration branch: integration/tarhal-unified-platform; verified head: 72aac3f232044017a11837c4b9e6c6a950d6d021.
 - PR #30 merged into integration; merge commit 520a24fdbc0f2aeeb59da978029d234bcc506182. It hardens CSV formula neutralization after leading whitespace.
 - PR #29 merged Android Integration CI workflow; merge commit 29c1706846e33011bffd8551625769a6d776b009.
 - PR #26 merged safe CSV export foundation; merge commit 8868c861d5e429fe796dee8f5b8655261830ac05.
@@ -56,7 +56,7 @@
 - Logo branding is verified in JSON backup only; coverage across every export format remains incomplete.
 - Booking/trip/ticket monetary fields still use Double, contrary to the no-floating-point-money decision; conversion needs a reviewed migration and separate approval.
 - Room schema export is disabled (exportSchema = false). Exact v1 source baseline has now been located at commit 26d60fcb51691b608be91e3d0dd40e107e04835e; commit f211b77009fdca8d661327060709aec56dd84308 introduced v2 and MIGRATION_1_2. The exact historical v1 database declaration is available at commit 26d60fcb51691b608be91e3d0dd40e107e04835e (Room version 1, same nine entities, exportSchema=false). This is source baseline only; generated Room schema JSON and migration test are still missing.
-- Entity review found cascading deletes from clients to bookings and from bookings/travelers to tickets; assess against financial/history retention before enabling destructive deletion flows.
+- Confirmed destructive path: ClientsScreen hides a client for 5 seconds with undo, then calls ClientDao.deleteClient(); the dialog explicitly warns that linked bookings are deleted. BookingEntity uses clientId ON DELETE CASCADE; TicketEntity uses bookingId and travelerId ON DELETE CASCADE. TravelerEntity.clientId is SET_NULL. This can erase booking/ticket history; no remediation was applied pending approval.
 - Notifications/events and scheduled reminders are not verified complete.
 - Image/video studio and AI provider quota/failover routing are not verified complete.
 - Android/Web/Windows shared-data integration and end-to-end acceptance tests remain open.
@@ -65,5 +65,5 @@
 1. Use the exact historical v1 source at 26d60fcb51691b608be91e3d0dd40e107e04835e to generate the official Room v1 schema fixture in a controlled build; then enable schema export and add migration tests on an isolated branch. Do not hand-invent schema JSON or touch user databases.
 2. Validate v1-to-v2 migration preserves existing client rows and default values for all six added columns.
 3. Design encrypted backup/restore with key management and recovery tests; keep Android Auto Backup disabled meanwhile.
-4. Review cascade-delete behavior and monetary Double fields; propose non-destructive, migration-safe fixes for approval.
+4. Highest-priority data-retention issue: design client archival/soft-delete and prevent booking/ticket cascade loss; obtain approval before changing schema or delete behavior. Also review monetary Double fields and propose a precise migration.
 5. Continue physical-device acceptance, export-logo coverage, reminders, media studio, AI quota/failover, and Android/Web/Windows integration in isolated, tested increments.
