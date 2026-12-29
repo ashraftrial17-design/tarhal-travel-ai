@@ -108,3 +108,39 @@ This section is additive. It expands the CRM and acceptance specifications; it d
 - Supplier center should support supplier/provider profiles and relevant types (hotel, transport, visa provider, restaurant, tour/program provider and others), contact details, supported services, branch/org scope, quotations/rates, cost and selling price, validity dates, terms, availability, attachments and history. Do not expose one organization's supplier pricing or records to another organization.
 - Preserve the financial distinction between supplier cost, customer sale price and gross margin; calculate with fixed-precision amounts and explicit currency/FX. Do not use floating-point Double for money, and do not post accounting entries merely because a quote/request is created.
 - Acceptance scenarios: employee adds a custom field before publication; draft/review/suspended offer cannot be selected; published version can; a later offer version does not alter existing request; independent request later linked to booking retains one ID; duplicate double-tap/retry creates one request; legitimate repeat request is allowed; supplier quote/cost/sale/margin are scoped and auditable; branch staff cannot see another branch's private supplier rates unless authorized.
+
+
+## Additional recovered approved decisions from the earlier operations/finance drafts — mandatory gap analysis
+
+### Booking, traveler, ticket and trip operations
+- Keep the already-approved first package intact: customers, travelers, bookings, participants, trips, tickets and references. Do not replace its existing flows while adding CRM/services.
+- A customer may have multiple travelers; each traveler retains their own identity, booking participation, ticket(s), trip segments and return-follow-up lifecycle.
+- Support services linked to a booking and/or a specific traveler, while retaining the canonical service-request identity. Do not create parallel duplicate requests when opened from different screens.
+- Record tickets issued externally as externally issued tickets and attach their ticket images/documents. Do not misrepresent an external ticket as issued by the platform; preserve issuer/source, reference, attachment, actor and timestamp.
+- Support full or partial cancellation at the appropriate level: traveler, ticket, or trip segment. A cancellation must not silently cancel unrelated travelers, tickets or segments. Preserve original booking and ticket history, reason, actor, time, fees/refund status and approvals.
+- Return follow-up is separate for each traveler, not only for the overall booking. Capture expected/actual return, proof/evidence attachments, contact attempts, outcome, next action, reminders and escalation.
+
+### Supplier, payables and financial controls
+- A supplier is an independent business record, not merely a text field on a booking. Maintain supplier balances/payables and link supplier invoices, payments and allocations to the supplier and relevant service/booking/request.
+- Support payments made by multiple people for one booking/customer. Record the payer identity for every payment and preserve the payment allocation; never collapse several payers into one unnamed total.
+- Each customer has a default responsible financial contact/person, and an authorized user may override that responsible payer per booking. Keep both the customer default and booking-level override with actor/time/reason history.
+- Refunds and significant financial adjustments require administrative approval. Define thresholds and approver roles explicitly before implementation; do not invent a threshold or allow self-approval where segregation of duties is required.
+- Distinguish supplier cost, customer sale price, gross margin, amount collected, outstanding customer balance, supplier payable, refunds and cancellation fees. Use fixed-precision money and explicit currency/FX; do not use Double.
+- Financial postings remain double-entry and accrual-based. Offline financial transactions stay local_pending/unposted and must not be posted automatically after reconnect. A booking/request/ticket state change alone must not create an unapproved financial posting.
+- Preserve financial audit trail and references for invoices, receipts, external ticket evidence, supplier payments, allocations, refunds, reversals and approvals. Never physically delete posted financial history.
+
+### Search, reporting and operational oversight
+- Provide global search across authorized organization/branch data using customer/traveler names, phone, booking/reference numbers, ticket numbers, supplier references and notes. Search must honor masked passport/privacy fields and never bypass RLS or role restrictions.
+- Reports include operational and financial views: booking/customer balances, supplier payables, collections by payer, refunds/cancellations, service/request profitability, employee/branch performance, overdue return follow-up and outstanding tasks. Reports and exports inherit the same organization/branch permission filters.
+- Keep a clear audit trail for who created/edited/approved/cancelled/issued externally/attached evidence/collected/allocated/refunded and when.
+
+### Required acceptance scenarios for these decisions
+- One booking paid by multiple people; every payment shows its actual payer and allocation.
+- Customer's default financial contact is inherited, then overridden for one booking without changing the customer default.
+- Externally issued ticket is recorded with image evidence and source metadata.
+- Cancel one traveler, one ticket, or one segment while other travelers/tickets/segments and their history remain intact.
+- Each traveler has independent return follow-up with evidence, reminders and contact log.
+- Supplier invoice and multiple supplier payments reconcile to the supplier payable and related service/booking.
+- Refund and significant adjustment cannot complete without authorized administrative approval and audit evidence.
+- Search by phone, booking reference, ticket number and notes returns only authorized records.
+- Profitability and payable reports reconcile to fixed-precision ledger values and do not expose another organization/branch.
