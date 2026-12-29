@@ -162,7 +162,7 @@ fun ReportsAnalyticsScreen(
         scope.launch(Dispatchers.IO) {
             try {
                 context.contentResolver.openOutputStream(uri)?.use { stream ->
-                    ReportExporters.write(format, reportRows, stream)
+                    ReportExporters.write(context, format, reportRows, stream)
                 } ?: error("تعذر فتح ملف الحفظ")
                 withContext(Dispatchers.Main) {
                     Toast.makeText(context, "تم تصدير التقرير بصيغة ${format.label} بنجاح", Toast.LENGTH_SHORT).show()
