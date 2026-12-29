@@ -8,10 +8,13 @@
 - Repository: ashraftrial17-design/tarhal-travel-ai.
 - Stable integration target: integration/tarhal-unified-platform (base SHA: 1a801c5e707e5636a11e5200c9a43b7ab5efaec6).
 - Active isolated branch: integration/safe-reconciliation-20261228; PR #27 targets integration, not Main.
-- PR #27 head: 43a64f02592c7b37b15b3b603d5440c3a5f42bda; 22 commits ahead, 0 behind; exactly 5 changed paths.
-- PR #27 is open, unmerged, and mergeable=true. CSV encoder is integrated into the existing reports export; tests are authored but not run on this exact head.
-- PR #27 currently has zero pull_request workflow runs and zero combined status entries; this is not a passing build.
-- Existing workflow on integration base filters pull_request targets to Main, so PR #27 receives no automatic CI run.
+- PR #27 head: 91b72fe783bed2f6b05ca02ac09bc73bf9747482; 23 commits ahead, 0 behind; exactly 5 changed paths.
+- PR #27 is open, unmerged, and mergeable=true. CSV encoder is integrated into the existing reports export.
+- Local verification on the checked-out branch: ./gradlew.bat testDebugUnitTest assembleDebug completed with BUILD SUCCESSFUL. The tracked working tree was clean; one unrelated untracked text patch file remained.
+- This local run validates unit tests and debug APK assembly for the checked-out tracked source. Release assembly and release signing were not part of this run.
+- PR #27 has zero pull_request workflow runs on its exact head; no GitHub CI success is claimed.
+- The Android workflow on the integration base filters pull_request targets to Main only. It also filters push to Main and stage-12-installable-debug-apk; integration-target PRs do not trigger it.
+- The workflow file is identical on PR #27 head and integration base; changing it only on PR #27 head will not cause this PR to trigger.
 - Historical validation: PR #23 head c399968e... run #66 completed successfully; PR #24 head df9ed07a... run #82 completed successfully; PR #26 head d3ba8c80... run #94 completed successfully. These runs validate those exact historical heads, not the combined PR #27 head.
 - PR #23 is one commit ahead and 7 behind integration; it includes the complete branding unit (helper, Android binary logo, test fixture, tests, docs) but changes report delivery from CSV to ZIP. Keep standalone CSV unless that UX change is explicitly approved.
 - PR #24 is 59 commits ahead and 7 behind integration; its 25-file settings implementation is validated on its own head, but must be selectively ported rather than retargeted/merged wholesale.
@@ -19,7 +22,7 @@
 - No Main, Supabase, schema, migration, or financial data changes have been made.
 
 ## Key decisions and rationale
-- Keep work on integration/feature branches; do not merge to Main without explicit approval.
+- Keep work on integration/feature branches; do not merge to Main without explicit user approval.
 - Never force-push or rewrite existing branch history.
 - Preserve existing behavior; use additive, dependency-aware integration and tests.
 - Do not change Supabase, schemas, migrations, or financial ledgers without separate review and approval.
@@ -45,8 +48,8 @@
 - app/src/main/AndroidManifest.xml and app/src/main/res/xml/*backup* — current Android backup policy.
 
 ## Open issues and unverified work
-- PR #27 must pass unit tests and debug build on its exact head before merge; no exact-head CI result exists.
-- CI trigger coverage must include integration-target PRs; the current base workflow excludes this target.
+- PR #27 has a successful local unit-test/debug-build result but no exact-head GitHub Actions run; CI trigger coverage must be repaired on the integration base for future integration PRs.
+- The current Android workflow includes release assembly, but the local verification recorded above did not run assembleRelease.
 - PR #23 branding can be ported as a complete dependency unit, but report ZIP must be an additional branded export option, not a replacement for standalone CSV without approval.
 - PR #23 and #27 both touch ReportsAnalyticsScreen; compose changes manually and preserve CsvEncoder and all existing report fields.
 - PR #23 and #24 both touch SettingsScreen; compose changes manually and preserve backup/settings behavior.
@@ -57,4 +60,4 @@
 - Notifications/events, image/video studio, AI provider quota/failover routing, and Android/Web/Windows shared-data integration are not verified complete.
 
 ## Next step
-Obtain a passing Android unit-test/debug-build result for the exact PR #27 head. Then selectively port PR #23's complete branding unit while retaining standalone CSV and adding a separate branded ZIP option; afterward port PR #24 settings in dependency-aware batches and verify global button sizing.
+Complete independent review of PR #27 and repair integration-branch CI trigger coverage through a separate, reviewable change. Preserve CSV behavior. Then obtain explicit approval before merging PR #27 into integration; afterward selectively port PR #23's complete branding unit and PR #24 settings in dependency-aware batches.
