@@ -24,6 +24,11 @@ enum class ReportFormat(val extension: String, val mimeType: String, val label: 
 internal object ReportExporters {
     fun write(context: Context, format: ReportFormat, rows: List<List<String>>, output: OutputStream) {
         require(rows.isNotEmpty()) { "لا توجد بيانات لتصديرها" }
+        if (format == ReportFormat.CSV) {
+            output.write(CsvEncoder.encode(rows))
+            output.flush()
+            return
+        }
         val logoBytes = TarhalExportBranding.readOfficialLogo(context)
         val logo = BitmapFactory.decodeByteArray(logoBytes, 0, logoBytes.size)
             ?: error("تعذر قراءة الشعار الرسمي؛ تم إيقاف التصدير.")
@@ -36,16 +41,15 @@ internal object ReportExporters {
 
     internal fun writeForTest(format: ReportFormat, rows: List<List<String>>, logoPng: ByteArray, output: OutputStream) {
         require(rows.isNotEmpty()) { "لا توجد بيانات لتصديرها" }
-        val logo = BitmapFactory.decodeByteArray(logoPng, 0, logoPng.size) ?: error("Invalid test logo PNG")
-        writeInternal(format, rows, logoPng, logo, output)
+        writeInternal(format, rows, logoPng, null, output)
     }
 
-    private fun writeInternal(format: ReportFormat, rows: List<List<String>>, logoPng: ByteArray, logo: Bitmap, output: OutputStream) {
+    private fun writeInternal(format: ReportFormat, rows: List<List<String>>, logoPng: ByteArray, logo: Bitmap?, output: OutputStream) {
         when (format) {
             ReportFormat.CSV -> output.write(CsvEncoder.encode(rows))
             ReportFormat.EXCEL -> writeXlsx(rows, logoPng, output)
             ReportFormat.WORD -> writeDocx(rows, logoPng, output)
-            ReportFormat.PDF -> writePdf(rows, logo, output)
+            ReportFormat.PDF -> writePdf(rows, requireNotNull(logo) { "PDF export requires the verified official logo bitmap" }, output)
         }
         output.flush()
     }
