@@ -7,6 +7,10 @@
 ## Current status
 - Repository: ashraftrial17-design/tarhal-travel-ai.
 - Integration branch: integration/tarhal-unified-platform.
+- Active isolated feature branch: feature/report-export-formats-clean, recreated from the latest integration branch after detecting the first draft branch had diverged.
+- Adds a report format chooser and initial XLSX, DOCX, PDF writers while retaining CSV; unit tests cover XLSX/DOCX OpenXML package structure and CSV compatibility.
+- GitHub Actions verification is pending; PDF rendering is not yet covered by a runtime test.
+- Exports use the same filtered booking rows as the previous CSV export. Official logo embedding and centralized branding validation for XLSX/DOCX/PDF are not implemented yet.
 - PR #30 merged into integration; merge commit 520a24fdbc0f2aeeb59da978029d234bcc506182. It hardens CSV formula neutralization after leading whitespace.
 - PR #29 merged Android Integration CI workflow; merge commit 29c1706846e33011bffd8551625769a6d776b009.
 - PR #26 merged safe CSV export foundation; merge commit 8868c861d5e429fe796dee8f5b8655261830ac05.
@@ -40,6 +44,8 @@
 - app/build.gradle.kts — Android build and release signing configuration.
 - .gitignore — ignores local build output and signing-secret files.
 - app/src/main/java/com/tirhal/ai/export/CsvEncoder.kt — UTF-8 CSV encoder.
+- app/src/main/java/com/tirhal/ai/export/ReportExporters.kt — XLSX, DOCX, PDF, and CSV writers (feature branch; pending CI).
+- app/src/test/java/com/tirhal/ai/ReportExportersTest.kt — OpenXML and CSV compatibility tests.
 - app/src/test/java/com/tirhal/ai/CsvEncoderTest.kt — encoder unit tests.
 - app/src/main/java/com/tirhal/ai/ui/screens/ReportsAnalyticsScreen.kt — report CSV export.
 - app/src/main/java/com/tirhal/ai/ui/screens/SettingsScreen.kt — settings and JSON export/import.
@@ -53,7 +59,7 @@
 - Preferences are currently device-local; cross-device/account and organization policy synchronization is not verified.
 - JSON export/import is not a complete encrypted backup/restore workflow; recovery testing remains required.
 - Existing Android backup policy disables Auto Backup and excludes all local data; this reduces automatic exposure but means there is no automatic device/cloud recovery. Keep it disabled until encrypted backup/restore is implemented and recovery-tested.
-- Logo branding is verified in JSON backup only; coverage across every export format remains incomplete.
+- Logo branding is verified in JSON backup only; new report formats do not yet embed the official logo or call centralized branding validation.
 - Booking/trip/ticket monetary fields still use Double, contrary to the no-floating-point-money decision; conversion needs a reviewed migration and separate approval.
 - Room schema export is disabled (`exportSchema = false`), and no dedicated Room migration test was found in the reviewed test search; the v1-to-v2 migration has not been validated against a preserved v1 database.
 - Entity review found cascading deletes from clients to bookings and from bookings/travelers to tickets; assess against the required financial/history retention policy before enabling destructive deletion flows.
