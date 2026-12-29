@@ -32,10 +32,10 @@
 
 ## Verified technical findings
 - Room v1 source at 26d60fcb51691b608be91e3d0dd40e107e04835e is version 1 with nine entities and exportSchema=false.
-- Current Room is v2; MIGRATION_1_2 adds six client columns: four nullable text columns, travelCycleMonths default 6, satisfactionRating default 5. Current exportSchema=false; official v1 schema JSON and migration tests remain missing.
+- Current integration Room is v2; MIGRATION_1_2 adds six client columns. Integration still has exportSchema=false; isolated PR #38 enables export and generated the official v2 schema JSON as CI artifact 18169705043 (expires 2027-01-12). Historical v1 generation is being retried from exact source commit.
 - Current foreign keys: client→booking CASCADE; booking/traveler→ticket CASCADE; traveler→client SET_NULL. Booking and ticket monetary fields still use Double.
 - PR #35 removes current delete controls/DAO methods across reviewed record types. Its policy/docs and PR description have been corrected to owner-only final deletion; archive/restore and owner authentication are not implemented yet. Latest head ced8eaf has CI runs 52572982984 and 52572982792 pending/running; do not mark green until completed.
-- Review finding to verify: ClientsScreen filters FollowUpActionEntity by travelerId == client.id. These are different entity IDs; client-profile follow-up history may be incorrectly associated.
+- Resolved in isolated PR #37: ClientsScreen/FollowUpTrackingScreen now resolve through Traveler.clientId instead of comparing unrelated numeric IDs.
 - Initial GitHub code search did not surface service-offer/request models; complete repository tree/navigation inventory is still required before concluding they do not exist.
 
 ## Important files
@@ -76,9 +76,12 @@
 - PR #35 corrected head ced8eaf has both required CI workflows passing: 52572982984 and 52572982792.
 
 - PR #35 corrected-head CI now fully passes: Android Integration CI 52572982984 and APK Packaging 52572982792 both succeeded. PR remains open; no merge.
-- PR #37 exact head 72b69d37565ad52877eaf570b21ad9fdaa17e971: fixes follow-up ownership through Traveler.clientId and adds unit tests for colliding IDs, multiple travelers and unlinked travelers. Integration CI 52575626286 passed; APK Packaging 52575626343 remains in progress; no schema or financial changes.
+- PR #37 exact head 72b69d37565ad52877eaf570b21ad9fdaa17e971: follow-up ownership fix passed Integration CI 52575626286, APK packaging 52575626343, and emulator smoke test job 162683422721. PR remains open/unmerged; no schema or financial changes.
 
 - Added read-only Room migration audit docs/ROOM_MIGRATION_AUDIT.md: verified v1→v2 adds six client columns only; Traveler/Booking/Ticket entity sources unchanged; schema export remains disabled and schema JSON/migration fixture are missing. Next safe step is schema export + generated v1/v2 artifacts + migration instrumentation test, with no data/schema mutation in this audit.
 
-- PR #38 opened on isolated branch chore/room-schema-export-baseline. Enables Room schema export, configures KAPT output app/schemas and preserves generated schema as a 14-day CI artifact. Exact head 3f38ae3599a140ae330a6da92377cfb2c83d88d9; CI 52576449428 and 52576449531 queued at last check. No Room version/entities/migration SQL/data changed.
+- PR #38 isolated branch chore/room-schema-export-baseline: generated v2 schema successfully as artifact 18169705043. Packaging runs exposed KAPT failure `Empty schema file` when debug/release variants shared the same schema output concurrently. Workflow now tests Debug separately and builds Release in a later step; exact head 73e36cea76241b711100c1dbd9ac10c7cda0a142; CI 52580311859/52580311853 running. No Room version/entities/migration SQL/data changed.
 - PR #34 and #36 exact-head CI both passed; physical tablet acceptance remains pending. PR #35 corrected-head CI both passed; it remains unmerged.
+
+- Historical v1 schema generation branch audit/room-v1-schema-generation-20261229 starts from exact v1 commit 26d60fcb51691b608be91e3d0dd40e107e04835e. First CI attempt found no gradlew wrapper in that historical revision; workflow now provisions Gradle 8.8 directly and retries generation (run 52580310187 in progress).
+- Added docs/IMPLEMENTATION_GAP_MATRIX.md from the inspected integration tree: maps existing Android foundations and absent service/supplier/finance/org-branch/Web/Windows modules; it explicitly limits findings to the inspected snapshot and requires unmerged-branch inventory before implementation.
