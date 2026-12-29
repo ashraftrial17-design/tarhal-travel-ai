@@ -80,10 +80,10 @@
 
 - Added read-only Room migration audit docs/ROOM_MIGRATION_AUDIT.md: verified v1→v2 adds six client columns only; Traveler/Booking/Ticket entity sources unchanged; schema export remains disabled and schema JSON/migration fixture are missing. Next safe step is schema export + generated v1/v2 artifacts + migration instrumentation test, with no data/schema mutation in this audit.
 
-- PR #38 isolated branch chore/room-schema-export-baseline: exact head 73e36cea76241b711100c1dbd9ac10c7cda0a142. Integration CI 52580311859 passed; APK build, unit tests, release build and signature checks in 52580311853 passed; emulator smoke test remains in progress. Generated v2 schema artifact 18170686765 verified.
+- PR #38 branch chore/room-schema-export-baseline: original head 73e36cea76241b711100c1dbd9ac10c7cda0a142 passed Integration CI 52580311859 and APK + emulator smoke 52580311853. Added Android SQLite migration instrumentation test and sqlite-framework test dependency; current head 3a5a575553e7c3cbf60ff993727573529758dd49, CI 52582368080/52582368184 in progress. No Room version/entity/migration SQL/data changes.
 - PR #34 and #36 exact-head CI both passed; physical tablet acceptance remains pending. PR #35 corrected-head CI both passed; it remains unmerged.
 
 - Historical v1 schema generated successfully from exact source commit 26d60fcb51691b608be91e3d0dd40e107e04835e; CI run 52580310187 passed and artifact 18168428647 contains the Room v1 JSON. Compared generated v1/v2 fixtures: same nine entities, only six client columns added, no field removals/type changes, no FK/index changes.
 - Added docs/IMPLEMENTATION_GAP_MATRIX.md from the inspected integration tree: maps existing Android foundations and absent service/supplier/finance/org-branch/Web/Windows modules; it explicitly limits findings to the inspected snapshot and requires unmerged-branch inventory before implementation.
 
-- Executed a SQLite migration rehearsal using the generated v1 Room schema and the exact six MIGRATION_1_2 SQL statements: existing client values remained intact; new nullable fields were NULL; defaults were travelCycleMonths=6 and satisfactionRating=5; integrity_check=ok and foreign_key_check empty. This is a SQL rehearsal, not yet an Android MigrationTestHelper instrumentation test.
+- Executed a SQLite migration rehearsal using generated v1 schema and exact migration SQL: old client values preserved; new nullable fields NULL; defaults 6 and 5; integrity_check=ok and foreign_key_check empty. Android instrumentation test is now added to PR #38 and awaits CI.
