@@ -331,7 +331,7 @@ fun FollowUpCardItem(
                     Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.height(16.dp), tint = Color.White)
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("WhatsApp", color = Color.White)
-                )
+                }
 
                 OutlinedButton(
                     onClick = {
