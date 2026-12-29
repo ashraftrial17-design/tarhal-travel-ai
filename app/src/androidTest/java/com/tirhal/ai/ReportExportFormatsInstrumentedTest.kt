@@ -1,6 +1,7 @@
 package com.tirhal.ai
 
 import android.content.Context
+import android.graphics.BitmapFactory
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.tirhal.ai.export.ReportExporters
@@ -41,6 +42,7 @@ class ReportExportFormatsInstrumentedTest {
             val logoPath = if (format == ReportFormat.EXCEL) "xl/media/tarhal-logo.png" else "word/media/tarhal-logo.png"
             assertTrue("Missing official logo in ${format.label}", entries.containsKey(logoPath))
             assertTrue(entries.getValue(logoPath).isNotEmpty())
+            assertTrue("Embedded logo is not a decodable PNG", BitmapFactory.decodeByteArray(entries.getValue(logoPath), 0, entries.getValue(logoPath).size) != null)
             val document = entries.filterKeys { it.endsWith(".xml") }.values.joinToString("\n")
             assertTrue(document.contains("أحمد علي"))
             assertTrue(document.contains("ترحال"))
