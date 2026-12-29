@@ -7,17 +7,17 @@
 ## Current status
 - Repository: ashraftrial17-design/tarhal-travel-ai.
 - Integration branch: integration/tarhal-unified-platform.
-- Current integration head (after PR #28): 11f34d20d8151c5d865a2a19b2ebe0717b787453.
+- PR #30 merged into integration; merge commit 520a24fdbc0f2aeeb59da978029d234bcc506182. It hardens CSV formula neutralization after leading whitespace.
 - PR #29 merged Android Integration CI workflow; merge commit 29c1706846e33011bffd8551625769a6d776b009.
 - PR #26 merged safe CSV export foundation; merge commit 8868c861d5e429fe796dee8f5b8655261830ac05.
 - PR #28 merged settings center, global button scaling, and original-logo verification in JSON backup; merge commit 11f34d20d8151c5d865a2a19b2ebe0717b787453.
 - PR #28 exact-head workflow run 52519469478 succeeded: unit tests, Debug APK, unsigned Release APK, Debug APK integrity/signature verification, and Android API 30 emulator install/launch smoke test.
 - Run 52519469478 produced artifacts: tarhal-debug-apk (17,323,283 bytes), tarhal-release-apk (11,483,861 bytes), and tarhal-smoke-test. Artifacts are retained by GitHub until 2027-03-29.
-- Integration push CI run 52538916996 is currently in progress; unit tests passed and assembleDebug was still running at last check. Do not report this run as complete until a completed success result is verified.
-- PR #27 remains open on integration/safe-reconciliation-20261228, but its branch is diverged from integration (17 commits ahead, 12 behind) and GitHub reports mergeable=false. Its diff currently contains CLAUDE.md, PROGRESS.md, CsvEncoder.kt, CsvEncoderTest.kt, and ReportsAnalyticsScreen.kt in the PR history; the base already has a CSV encoder/export. Do not merge wholesale. Review only the remaining formula-neutralization hardening as a separate minimal change if needed.
+- PR #30 exact-head CI runs 52539961777 and 52539961876 succeeded: Android unit tests, Debug/unsigned Release APK builds, Debug APK integrity verification, and Android emulator install/launch smoke test. Artifacts: tarhal-debug-apk (17,324,098 bytes), tarhal-release-apk (11,484,059 bytes), tarhal-smoke-test; retained until 2027-03-29. These checks ran on PR head 95398cd063843cfea979e62a1f196b3066f630ed, before merge.
+- PR #27 remains open on integration/safe-reconciliation-20261228, but its branch is diverged from integration (17 commits ahead, 12 behind) and GitHub reports mergeable=false. Its diff currently contains CLAUDE.md, PROGRESS.md, CsvEncoder.kt, CsvEncoderTest.kt, and ReportsAnalyticsScreen.kt in the PR history; the base already has a CSV encoder/export. Do not merge wholesale. The whitespace formula-neutralization delta has now been ported and merged separately as PR #30; do not merge #27 wholesale.
 - PR #23 and PR #24 remain open but their branding/settings work was selectively ported through PR #28; do not merge the old PRs wholesale. Closing superseded PRs requires a separate cleanup decision.
 - PR #15 and #18 remain open against Main and overlap security/backup work; neither is approved for integration. Review their exact diffs and dependencies before any port.
-- No Main, Supabase, schema, migration, or financial-record changes were made by PRs #26/#28/#29.
+- No Main, Supabase, schema, migration, or financial-record changes were made by PRs #26/#28/#29/#30.
 
 ## Key decisions and rationale
 - Work on integration/feature branches; never merge to Main without explicit approval.
@@ -59,7 +59,7 @@
 - Android/Web/Windows shared-data integration and end-to-end acceptance tests remain open.
 
 ## Next step
-1. Verify completion of integration CI run 52538916996.
-2. Extract only the formula-injection hardening delta from PR #27 into a fresh branch from the current integration head, if tests confirm it improves the existing encoder; do not merge the diverged PR wholesale.
-3. Prepare a focused physical-device acceptance checklist for the user; do not claim device verification before evidence.
-4. Continue security/backup review only on isolated branches; keep Main and Supabase untouched.
+1. Verify CI on the post-merge integration commit; PR-head CI passed, but no post-merge push run is yet evidenced.
+2. Review Android backup/encryption and migration safety from PRs #15/#18 without merging or changing manifests/databases until separately approved.
+3. Prepare and execute physical-device acceptance when a device is connected; emulator smoke test is not physical-device evidence.
+4. Continue export-logo coverage, encrypted backup/restore, reminders, media studio, AI quota/failover, and Android/Web/Windows integration in isolated, tested increments.
