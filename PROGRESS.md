@@ -77,3 +77,5 @@
 
 - PR #35 corrected-head CI now fully passes: Android Integration CI 52572982984 and APK Packaging 52572982792 both succeeded. PR remains open; no merge.
 - PR #37 opened from isolated branch fix/crm-traveler-client-followup-relations to fix the confirmed travelerId/clientId mismatch. It resolves through Traveler.clientId, includes traveler context in follow-up display, and adds three unit tests for ID collision, multiple travelers per client and unlinked travelers. CI runs 52575493529 and 52575493548 are in progress at last check. No schema or financial changes.
+
+- Added read-only Room migration audit docs/ROOM_MIGRATION_AUDIT.md: verified v1→v2 adds six client columns only; Traveler/Booking/Ticket entity sources unchanged; schema export remains disabled and schema JSON/migration fixture are missing. Next safe step is schema export + generated v1/v2 artifacts + migration instrumentation test, with no data/schema mutation in this audit.
