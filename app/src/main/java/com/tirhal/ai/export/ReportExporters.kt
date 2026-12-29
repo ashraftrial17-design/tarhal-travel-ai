@@ -64,9 +64,9 @@ internal object ReportExporters {
                 append("""<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetViews><sheetView rightToLeft="1" workbookViewId="0"/></sheetViews><sheetData>""")
                 rows.forEachIndexed { ri, row ->
                     val excelRow = ri + 8
-                    append("<row r=\\"$excelRow\\">")
+                    append("<row r=\"$excelRow\">")
                     row.forEachIndexed { ci, value ->
-                        append("<c r=\\"\${column(ci + 1)}$excelRow\\" t=\\"inlineStr\\"><is><t xml:space=\\"preserve\\">\${xml(value)}</t></is></c>")
+                        append("<c r=\"\${column(ci + 1)}$excelRow\" t=\"inlineStr\"><is><t xml:space=\"preserve\">\${xml(value)}</t></is></c>")
                     }
                     append("</row>")
                 }
@@ -92,7 +92,7 @@ internal object ReportExporters {
                 val columns = rows.maxOfOrNull { it.size } ?: 0
                 if (columns > 0) {
                     append("<w:tblGrid>")
-                    repeat(columns) { append("<w:gridCol w:w=\\"1800\\"/>") }
+                    repeat(columns) { append("<w:gridCol w:w=\"1800\"/>") }
                     append("</w:tblGrid>")
                 }
                 rows.forEachIndexed { index, row ->
@@ -114,12 +114,12 @@ internal object ReportExporters {
 
     private fun paragraph(value: String, bold: Boolean): String {
         val boldXml = if (bold) "<w:b/>" else ""
-        return "<w:p><w:pPr><w:bidi/></w:pPr><w:r><w:rPr>$boldXml<w:rtl/><w:rFonts w:ascii=\\"Arial\\" w:hAnsi=\\"Arial\\" w:cs=\\"Arial\\"/></w:rPr><w:t xml:space=\\"preserve\\">\${xml(value)}</w:t></w:r></w:p>"
+        return "<w:p><w:pPr><w:bidi/></w:pPr><w:r><w:rPr>$boldXml<w:rtl/><w:rFonts w:ascii=\"Arial\" w:hAnsi=\"Arial\" w:cs=\"Arial\"/></w:rPr><w:t xml:space=\"preserve\">\${xml(value)}</w:t></w:r></w:p>"
     }
 
     private fun wordCell(value: String, bold: Boolean): String {
         val boldXml = if (bold) "<w:b/>" else ""
-        return "<w:tc><w:tcPr><w:tcW w:w=\\"1800\\" w:type=\\"dxa\\"/></w:tcPr><w:p><w:pPr><w:bidi/></w:pPr><w:r><w:rPr>$boldXml<w:rtl/><w:rFonts w:ascii=\\"Arial\\" w:hAnsi=\\"Arial\\" w:cs=\\"Arial\\"/></w:rPr><w:t xml:space=\\"preserve\\">\${xml(value)}</w:t></w:r></w:p></w:tc>"
+        return "<w:tc><w:tcPr><w:tcW w:w=\"1800\" w:type=\"dxa\"/></w:tcPr><w:p><w:pPr><w:bidi/></w:pPr><w:r><w:rPr>$boldXml<w:rtl/><w:rFonts w:ascii=\"Arial\" w:hAnsi=\"Arial\" w:cs=\"Arial\"/></w:rPr><w:t xml:space=\"preserve\">\${xml(value)}</w:t></w:r></w:p></w:tc>"
     }
 
     private fun writePdf(rows: List<List<String>>, logo: Bitmap, output: OutputStream) {
@@ -172,9 +172,9 @@ internal object ReportExporters {
     }
 
     private fun xml(value: String): String = value
-        .filter { it == '\\t' || it == '\\n' || it == '\\r' || it.code >= 0x20 }
+        .filter { it == '\t' || it == '\n' || it == '\r' || it.code >= 0x20 }
         .replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-        .replace("\\"", "&quot;").replace("'", "&apos;")
+        .replace("\"", "&quot;").replace("'", "&apos;")
 
     private fun ZipOutputStream.text(path: String, value: String) {
         putNextEntry(ZipEntry(path)); write(value.toByteArray(Charsets.UTF_8)); closeEntry()
