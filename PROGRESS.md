@@ -14,7 +14,7 @@
 - PR #28 merged: settings center, global button scaling and original-logo verification in JSON backup (11f34d20d8151c5d865a2a19b2ebe0717b787453).
 - PR #34 exact head 8200ee4: Android Integration CI 52549082768 and APK Packaging 52549082714 succeeded; physical-device file-opening tests pending.
 - PR #36 exact head f323fe3: Android Integration CI 52552918991 and APK Packaging 52552918844 succeeded; physical-device follow-up tests pending.
-- PR #35 exact head e3218cd: Android Integration CI 52550141500 and APK Packaging 52550141612 succeeded. It removes delete UI and DAO hard-delete methods as a temporary fail-closed lock; no schema/rows changed. Review comment 6548530206 records conflict with owner-only final deletion. Do not merge yet.
+- PR #35 original head e3218cd passed CI 52550141500/52550141612. Policy/docs, title and description were corrected to owner-only final deletion. New head ced8eaf is awaiting CI: Integration 52572982984 queued; APK Packaging 52572982792 in progress. No schema/rows changed; do not merge yet.
 - Older export PRs #31–#33 and divergent #27 must not be merged wholesale. #23/#24 work was selectively ported through #28. #15/#18 target Main and are not approved. Release signing was previously verified; do not repeat absent a new artifact.
 
 ## Binding decisions
