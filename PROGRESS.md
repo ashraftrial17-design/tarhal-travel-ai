@@ -6,7 +6,7 @@
 
 ## Current status
 - Repository: ashraftrial17-design/tarhal-travel-ai.
-- Integration branch: integration/tarhal-unified-platform at base commit ce4ae69b36c786901e50ae2a8fed6487d2ecfb3e. Owner-controlled retention safety work is isolated in PR #35 on security/owner-controlled-retention-20261229; it is not merged.
+- Integration branch: integration/tarhal-unified-platform at base commit ce4ae69b36c786901e50ae2a8fed6487d2ecfb3e. Data-retention safety work is isolated in PR #35 on security/owner-controlled-retention-20261229; it is not merged.
 - PR #30 merged into integration; merge commit 520a24fdbc0f2aeeb59da978029d234bcc506182. It hardens CSV formula neutralization after leading whitespace.
 - PR #29 merged Android Integration CI workflow; merge commit 29c1706846e33011bffd8551625769a6d776b009.
 - PR #26 merged safe CSV export foundation; merge commit 8868c861d5e429fe796dee8f5b8655261830ac05.
@@ -22,7 +22,7 @@
 ## Key decisions and rationale
 - Work on integration/feature branches; never merge to Main without explicit approval.
 - Never force-push or rewrite existing branch history.
-- Preserve existing data by default. Permanent deletion is owner-only, authenticated, audited, and fail-closed; no verified owner identity means deletion stays disabled.
+- Preserve existing data by default. Deletion is governed by organization role permissions, not owner-only; it must preserve linked history and fail closed when dependency safety cannot be proven.
 - Archive/restore is reversible and must never cascade-delete linked booking, ticket, payment, or travel history.
 - Preserve existing behavior; use additive, dependency-aware integration and tests.
 - Do not change Supabase, schemas, migrations, or financial ledgers without separate review and approval.
@@ -45,7 +45,7 @@
 - app/src/main/java/com/tirhal/ai/ui/screens/ReportsAnalyticsScreen.kt — report CSV export.
 - app/src/main/java/com/tirhal/ai/ui/screens/SettingsScreen.kt — settings and JSON export/import.
 - app/src/main/java/com/tirhal/ai/data/local/TirhalDatabase.kt and DatabaseProvider.kt — Room version and migration.
-- docs/DATA_RETENTION_POLICY.md — approved owner-only purge and retention rules.
+- docs/DATA_RETENTION_POLICY.md — role-based deletion and retention rules that preserve linked history.
 - app/src/main/java/com/tirhal/ai/ui/theme/Theme.kt and ui/components/ScaledButtons.kt — theme and button scaling.
 - app/src/main/AndroidManifest.xml and app/src/main/res/xml/*backup* — Android backup policy.
 
@@ -60,7 +60,7 @@
 - Booking/trip/ticket monetary fields still use Double, contrary to the no-floating-point-money decision; conversion needs a reviewed migration and separate approval.
 - Room schema export is disabled (exportSchema = false). Exact v1 source baseline has now been located at commit 26d60fcb51691b608be91e3d0dd40e107e04835e; commit f211b77009fdca8d661327060709aec56dd84308 introduced v2 and MIGRATION_1_2. The exact historical v1 database declaration is available at commit 26d60fcb51691b608be91e3d0dd40e107e04835e (Room version 1, same nine entities, exportSchema=false). This is source baseline only; generated Room schema JSON and migration test are still missing.
 - Confirmed destructive path: prior client UI physically deleted after a 5-second undo; client->booking and booking/traveler->ticket cascade constraints could erase history. On branch security/owner-controlled-retention-20261229, client and booking delete UI/dialogs were removed; all reviewed Room DAO hard-delete methods were removed (clients, bookings, travelers, tickets, trips, guarantors, follow-ups, reminders, ratings). No DB schema or existing rows were changed. This is a fail-closed safety lock, not yet a complete archive/restore or authenticated owner deletion feature.
-- Owner identity/authentication is not currently verified in the Android local data layer. Permanent deletion therefore remains disabled for all roles until secure owner identity, re-authentication, audit log, and scoped authorization exist.
+- Role-based authorization and dependency-safe deletion are not yet implemented in the Android local data layer. Deletion remains disabled for all roles until permission checks, archive/restore, dependency validation, and audit logging are implemented.
 - Room cascade constraints still exist in the unchanged schema; future migration must neutralize them after official schema fixtures and migration tests are available.
 - Archive/restore UI, archive metadata, audit events, and purge safeguards remain to be implemented.
 - Notifications/events and scheduled reminders are not verified complete.
@@ -71,5 +71,5 @@
 1. Use the exact historical v1 source at 26d60fcb51691b608be91e3d0dd40e107e04835e to generate the official Room v1 schema fixture in a controlled build; then enable schema export and add migration tests on an isolated branch. Do not hand-invent schema JSON or touch user databases.
 2. Validate v1-to-v2 migration preserves existing client rows and default values for all six added columns.
 3. Design encrypted backup/restore with key management and recovery tests; keep Android Auto Backup disabled meanwhile.
-4. Continue owner-controlled retention on the isolated branch: generated Room schema fixture, archive/restore migration + tests, authenticated owner-only purge with audit/dependency checks. Hard deletion remains disabled until all gates pass. Also review monetary Double fields and propose a precise migration.
+4. Continue data-retention safety on the isolated branch: generated Room schema fixture, archive/restore migration + tests, role-based deletion permissions with audit/dependency checks. Deletion remains disabled until all data-preservation gates pass. Also review monetary Double fields and propose a precise migration.
 5. Continue physical-device acceptance, export-logo coverage, reminders, media studio, AI quota/failover, and Android/Web/Windows integration in isolated, tested increments.
