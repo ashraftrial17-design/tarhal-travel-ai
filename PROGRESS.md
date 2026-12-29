@@ -67,3 +67,6 @@
 3. Design encrypted backup/restore with key management and recovery tests; keep Android Auto Backup disabled meanwhile.
 4. Highest-priority data-retention issue: design client archival/soft-delete and prevent booking/ticket cascade loss; obtain approval before changing schema or delete behavior. Also review monetary Double fields and propose a precise migration.
 5. Continue physical-device acceptance, export-logo coverage, reminders, media studio, AI quota/failover, and Android/Web/Windows integration in isolated, tested increments.
+
+- PR #35 corrected-head CI now fully passes: Android Integration CI 52572982984 and APK Packaging 52572982792 both succeeded. PR remains open; no merge.
+- PR #37 opened from isolated branch fix/crm-traveler-client-followup-relations to fix the confirmed travelerId/clientId mismatch. It resolves through Traveler.clientId, includes traveler context in follow-up display, and adds three unit tests for ID collision, multiple travelers per client and unlinked travelers. CI runs 52575493529 and 52575493548 are in progress at last check. No schema or financial changes.
