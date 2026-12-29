@@ -20,14 +20,13 @@ Read-only source audit. No database file, production data, Room entity, migratio
 
 ## Missing verification evidence
 - Generated v1 and v2 schema JSON artifacts are now available from controlled CI builds (see evidence below); they have not yet been committed into the application schema directory.
-- A new Android SQLite instrumentation test has been added to PR #38 to exercise the actual MIGRATION_1_2 statements against a v1-format fixture. Its current CI runs are pending.
-- A separate SQLite rehearsal using the generated v1 schema and exact migration statements preserved a populated client row, applied all six expected defaults, and returned integrity_check=ok with no foreign_key_check violations. This rehearsal is not a substitute for the pending Android instrumentation test.
+- Android instrumentation test in PR #38 completed successfully on the emulator. It creates a v1-format fixture and invokes the production DatabaseProvider.MIGRATION_1_2 object directly. The test uses FrameworkSQLiteOpenHelperFactory rather than Room MigrationTestHelper.
+- Separate SQLite rehearsal using the generated v1 schema and exact migration statements preserved a populated client row, applied all six expected defaults, and returned integrity_check=ok with no foreign_key_check violations.
 - No v2→future migration strategy should be inferred from this audit.
 
 ## Safe next implementation batch
-1. Preserve the generated v1/v2 schema JSON as versioned fixtures after review; do not hand-author or modify the generated JSON.
-2. Complete the new Android instrumentation test on emulator CI and review its exact job logs.
-3. Consider adding Room MigrationTestHelper validation using the generated schema fixtures as a separate follow-up if needed.
+1. Consider committing the exact generated v1/v2 JSON as versioned fixtures after review; do not hand-author or modify generated JSON.
+2. Consider adding Room MigrationTestHelper validation using generated schema fixtures as a separate follow-up; current direct SQLite instrumentation test already passes.
 4. Only after review and explicit approval, plan any future entity/FK/financial precision changes as a separate migration. Never combine this baseline test with money conversion, deletion policy or production data changes.
 
 
@@ -38,4 +37,4 @@ Read-only source audit. No database file, production data, Room entity, migratio
 - Historical v1 build `52580310187` succeeded from exact source commit `26d60fcb51691b608be91e3d0dd40e107e04835e`; artifact `18168428647` (2,300-byte ZIP; archive SHA-256 `77940ccfc13d9636ef0927a66f3adc89a0170455e7590412796bfb0f8435a273`) contains `1.json` (27,287 bytes; SHA-256 `3bbad1b723e5cc80ddc2c238ce5e1431316bc6af21c8e6ae4d27d59af3435783`).
 - Direct comparison of generated schemas: same nine entity tables; exactly six added client columns; no removed/changed existing fields; no foreign-key or index changes.
 - SQLite rehearsal: existing client fields/ID preserved; four new nullable columns NULL; `travelCycleMonths=6`, `satisfactionRating=5`; `PRAGMA integrity_check=ok`; `PRAGMA foreign_key_check` empty.
-- PR #38 workflow fix now passed both original CI runs `52580311859` and `52580311853`, including emulator smoke test. A further instrumentation test was added to the same PR branch at head `3a5a575553e7c3cbf60ff993727573529758dd49`; new CI runs `52582368080` and `52582368184` are in progress. The test uses v1 clients/travelers table definitions taken from the generated v1 schema and executes the production `MIGRATION_1_2` object; it does not alter Room version, production data or financial schema.
+- PR #38 final head `3a5a575553e7c3cbf60ff993727573529758dd49`: Integration CI `52582368080` and APK Packaging `52582368184` both passed. Emulator job `162705737911` completed connectedDebugAndroidTest (6 tests) successfully, then installed/launched the app; smoke test passed. Debug/release APK artifacts were uploaded. The added migration test uses the generated v1 clients/travelers table shape and production `MIGRATION_1_2`; no Room version, production data or financial schema change.
