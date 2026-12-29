@@ -21,10 +21,12 @@ class CsvEncoderTest {
     }
 
     @Test
-    fun neutralizesSpreadsheetFormulasButKeepsNumbers() {
-        val bytes = CsvEncoder.encode(listOf(listOf("=1+1", "@cmd", "-أحمد", "-12.5", "")))
+    fun neutralizesFormulaMarkersAfterLeadingWhitespaceAndKeepsNumbers() {
+        val bytes = CsvEncoder.encode(
+            listOf(listOf("=1+1", " @SUM(A1:A2)", "\t=1+1", "+cmd", "-أحمد", "@cmd", "-12.5", "-1e3", ""))
+        )
         assertEquals(
-            "\uFEFF\"'=1+1\",\"'@cmd\",\"'-أحمد\",\"-12.5\",\"\"\r\n",
+            "\uFEFF\"'=1+1\",\"' @SUM(A1:A2)\",\"'\t=1+1\",\"'+cmd\",\"'-أحمد\",\"'@cmd\",\"-12.5\",\"-1e3\",\"\"\r\n",
             bytes.toString(Charsets.UTF_8)
         )
     }
