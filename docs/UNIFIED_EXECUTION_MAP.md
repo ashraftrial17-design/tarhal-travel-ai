@@ -197,3 +197,10 @@ This section is additive. It expands the CRM and acceptance specifications; it d
 - PR #36 exact head `f323fe3`: Integration `52552918991` and APK `52552918844` passed. Physical tablet draft/editor acceptance remains pending.
 - PR #35 exact corrected head `ced8eaf`: Integration `52572982984` and APK `52572982792` passed. Owner-only final deletion policy is documented; archive/restore and owner authentication remain unimplemented.
 - All four PRs remain open and unmerged; merge approval remains with the user.
+
+
+## Evidence-based implementation gap matrix
+- Added `docs/IMPLEMENTATION_GAP_MATRIX.md` based on recursive source-tree inventory at integration base `ce4ae69b36c786901e50ae2a8fed6487d2ecfb3e`.
+- Existing Android foundations are mapped by exact source paths; missing first-class modules include service catalog/offers/requests, suppliers/payables, payment allocations/refunds, org/branch access, contact-event audit and Web/Windows targets.
+- AI gateway contract and client-side smart router exist, but source explicitly states the router does not perform networking, persist quotas or hold provider credentials; configured backend and real provider operations remain unverified.
+- Findings are snapshot-scoped; inspect unmerged branches/history before concluding absence or creating duplicate modules.
