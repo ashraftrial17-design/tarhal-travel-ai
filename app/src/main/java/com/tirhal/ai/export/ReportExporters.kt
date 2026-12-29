@@ -1,6 +1,5 @@
 package com.tirhal.ai.export
 
-import android.content.Context
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
@@ -19,7 +18,7 @@ enum class ReportFormat(val extension: String, val mimeType: String, val label: 
 }
 
 internal object ReportExporters {
-    fun write(context: Context, format: ReportFormat, rows: List<List<String>>, output: OutputStream) {
+    fun write(format: ReportFormat, rows: List<List<String>>, output: OutputStream) {
         require(rows.isNotEmpty()) { "لا توجد بيانات لتصديرها" }
         when (format) {
             ReportFormat.CSV -> output.write(CsvEncoder.encode(rows))
