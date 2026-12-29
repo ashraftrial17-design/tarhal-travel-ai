@@ -43,7 +43,7 @@ class ReportExportFormatsInstrumentedTest {
             assertTrue("Missing official logo in ${format.label}", entries.containsKey(logoPath))
             assertTrue(entries.getValue(logoPath).isNotEmpty())
             assertTrue("Embedded logo is not a decodable PNG", BitmapFactory.decodeByteArray(entries.getValue(logoPath), 0, entries.getValue(logoPath).size) != null)
-            val document = entries.filterKeys { it.endsWith(".xml") }.values.joinToString("\n")
+            val document = entries.filterKeys { it.endsWith(".xml") }.values.joinToString("\n") { it.toString(Charsets.UTF_8) }
             assertTrue(document.contains("أحمد علي"))
             assertTrue(document.contains("ترحال"))
         }
@@ -60,12 +60,12 @@ class ReportExportFormatsInstrumentedTest {
         assertTrue("Invalid logo must stop branded export", rejected)
     }
 
-    private fun unzip(bytes: ByteArray): Map<String, String> {
-        val entries = mutableMapOf<String, String>()
+    private fun unzip(bytes: ByteArray): Map<String, ByteArray> {
+        val entries = mutableMapOf<String, ByteArray>()
         ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
             while (true) {
                 val entry = zip.nextEntry ?: break
-                entries[entry.name] = zip.readBytes().toString(Charsets.UTF_8)
+                entries[entry.name] = zip.readBytes()
                 zip.closeEntry()
             }
         }
