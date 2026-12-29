@@ -14,7 +14,7 @@
 - PR #28 merged: settings center, global button scaling and original-logo verification in JSON backup (11f34d20d8151c5d865a2a19b2ebe0717b787453).
 - PR #34 exact head 8200ee4: Android Integration CI 52549082768 and APK Packaging 52549082714 succeeded; physical-device file-opening tests pending.
 - PR #36 exact head f323fe3: Android Integration CI 52552918991 and APK Packaging 52552918844 succeeded; physical-device follow-up tests pending.
-- PR #35 original head e3218cd passed CI 52550141500/52550141612. Policy/docs, title and description were corrected to owner-only final deletion. New head ced8eaf is awaiting CI: Integration 52572982984 queued; APK Packaging 52572982792 in progress. No schema/rows changed; do not merge yet.
+- PR #35 corrected head ced8eaf: Integration 52572982984 and APK Packaging 52572982792 both passed. PR remains open; archive/restore and owner authorization implementation remain incomplete.
 - Older export PRs #31–#33 and divergent #27 must not be merged wholesale. #23/#24 work was selectively ported through #28. #15/#18 target Main and are not approved. Release signing was previously verified; do not repeat absent a new artifact.
 
 ## Binding decisions
@@ -73,9 +73,12 @@
 - Follow-up model lacks client, assignee/branch/org, channel/outcome/message snapshot/evidence/next-action fields. Return follow-up is not yet a per-traveler evidence-based lifecycle.
 - Booking stores aggregate total/paid only; no separate payer/payment allocations, supplier payables, booking-level financial-contact override, refund approval history. Ticket has no external-issuer metadata/image field; no explicit per-traveler/ticket/segment cancellation workflow.
 - Client search is local to name/phone/WhatsApp/email, not global by booking/ticket/supplier references and notes.
-- Latest PR #35 head ced8eaf: Android Integration CI 52572982984 succeeded; APK Packaging 52572982792 still in progress at last check. Do not mark PR fully green until packaging completes.
+- PR #35 corrected head ced8eaf has both required CI workflows passing: 52572982984 and 52572982792.
 
 - PR #35 corrected-head CI now fully passes: Android Integration CI 52572982984 and APK Packaging 52572982792 both succeeded. PR remains open; no merge.
-- PR #37 opened from isolated branch fix/crm-traveler-client-followup-relations to fix the confirmed travelerId/clientId mismatch. It resolves through Traveler.clientId, includes traveler context in follow-up display, and adds three unit tests for ID collision, multiple travelers per client and unlinked travelers. Latest head 72b69d3 CI runs 52575626286 (Integration CI) and 52575626343 (APK Packaging) are in progress at last check. No schema or financial changes.
+- PR #37 exact head 72b69d37565ad52877eaf570b21ad9fdaa17e971: fixes follow-up ownership through Traveler.clientId and adds unit tests for colliding IDs, multiple travelers and unlinked travelers. CI 52575626286 and 52575626343 remain in progress; no schema or financial changes.
 
 - Added read-only Room migration audit docs/ROOM_MIGRATION_AUDIT.md: verified v1→v2 adds six client columns only; Traveler/Booking/Ticket entity sources unchanged; schema export remains disabled and schema JSON/migration fixture are missing. Next safe step is schema export + generated v1/v2 artifacts + migration instrumentation test, with no data/schema mutation in this audit.
+
+- PR #38 opened on isolated branch chore/room-schema-export-baseline. Enables Room schema export, configures KAPT output app/schemas and preserves generated schema as a 14-day CI artifact. Exact head 3f38ae3599a140ae330a6da92377cfb2c83d88d9; CI 52576449428 and 52576449531 queued at last check. No Room version/entities/migration SQL/data changed.
+- PR #34 and #36 exact-head CI both passed; physical tablet acceptance remains pending. PR #35 corrected-head CI both passed; it remains unmerged.
