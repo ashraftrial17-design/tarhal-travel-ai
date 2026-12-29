@@ -22,7 +22,7 @@
 ## Key decisions and rationale
 - Work on integration/feature branches; never merge to Main without explicit approval.
 - Never force-push or rewrite existing branch history.
-- Preserve existing data by default. Deletion is governed by organization role permissions, not owner-only; it must preserve linked history and fail closed when dependency safety cannot be proven.
+- Preserve existing data by default. Archive/restore may follow delegated organization permissions; final irreversible deletion is owner-only and must preserve linked history, with explicit approval and fail-closed dependency checks.
 - Archive/restore is reversible and must never cascade-delete linked booking, ticket, payment, or travel history.
 - Preserve existing behavior; use additive, dependency-aware integration and tests.
 - Do not change Supabase, schemas, migrations, or financial ledgers without separate review and approval.
@@ -60,9 +60,9 @@
 - Booking/trip/ticket monetary fields still use Double, contrary to the no-floating-point-money decision; conversion needs a reviewed migration and separate approval.
 - Room schema export is disabled (exportSchema = false). Exact v1 source baseline has now been located at commit 26d60fcb51691b608be91e3d0dd40e107e04835e; commit f211b77009fdca8d661327060709aec56dd84308 introduced v2 and MIGRATION_1_2. The exact historical v1 database declaration is available at commit 26d60fcb51691b608be91e3d0dd40e107e04835e (Room version 1, same nine entities, exportSchema=false). This is source baseline only; generated Room schema JSON and migration test are still missing.
 - Confirmed destructive path: prior client UI physically deleted after a 5-second undo; client->booking and booking/traveler->ticket cascade constraints could erase history. On branch security/owner-controlled-retention-20261229, client and booking delete UI/dialogs were removed; all reviewed Room DAO hard-delete methods were removed (clients, bookings, travelers, tickets, trips, guarantors, follow-ups, reminders, ratings). No DB schema or existing rows were changed. This is a fail-closed safety lock, not yet a complete archive/restore or authenticated owner deletion feature.
-- Role-based authorization and dependency-safe deletion are not yet implemented in the Android local data layer. Deletion remains disabled for all roles until permission checks, archive/restore, dependency validation, and audit logging are implemented.
+- Archive/restore authorization and dependency-safe lifecycle are not yet implemented in the Android local data layer. Final deletion remains owner-only and disabled for all roles until owner authorization, archive/restore, dependency validation, backup/recovery evidence and audit logging are implemented.
 - Room cascade constraints still exist in the unchanged schema; future migration must neutralize them after official schema fixtures and migration tests are available.
-- Archive/restore UI, archive metadata, audit events, and purge safeguards remain to be implemented.
+- Archive/restore UI, archive metadata, audit events, owner-only final-deletion approval and purge safeguards remain to be implemented.
 - Notifications/events and scheduled reminders are not verified complete.
 - Image/video studio and AI provider quota/failover routing are not verified complete.
 - Android/Web/Windows shared-data integration and end-to-end acceptance tests remain open.
