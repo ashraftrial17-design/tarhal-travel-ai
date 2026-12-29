@@ -162,3 +162,12 @@ This section is additive. It expands the CRM and acceptance specifications; it d
 - The tree and source files were read from integration/tarhal-unified-platform; absence findings apply to that branch snapshot only.
 - Before schema design, inspect PR branches and the wider repository history for partial/abandoned modules, then create a requirement-to-file matrix. Do not create duplicate models if a module exists in an unmerged branch.
 - Preserve existing Android screens as current behavior while refactoring relationships and adding domain modules incrementally. No Room schema changes until migration design and explicit approval.
+
+
+## Completed isolated CRM relationship correction — PR #37
+- Created feature branch `fix/crm-traveler-client-followup-relations` from the current integration head; opened PR #37 targeting integration only.
+- Added explicit relationship helpers resolving FollowUpAction → Traveler → Client and collecting a client's follow-ups from its linked travelers. Updated client profile and today's follow-up screen to use these helpers; the follow-up card also identifies the traveler and uses the linked client's contact details, falling back to the traveler's phone only when no client contact exists.
+- Added unit tests covering colliding numeric IDs, multiple travelers linked to one client, excluding another client's follow-ups, and a traveler with no client.
+- CI for PR #37: Android Integration CI run 52575493529 and APK Packaging run 52575493548 were in progress at last check. Must recheck before declaring green.
+- PR #35 latest corrected head now has both required CI workflows successful: 52572982984 and 52572982792. PR #35 remains open and unmerged.
+- No Room schema, migration, ledger, production data, deletion or integration merge was changed.
