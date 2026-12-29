@@ -171,3 +171,8 @@ This section is additive. It expands the CRM and acceptance specifications; it d
 - CI for PR #37: Android Integration CI run 52575493529 and APK Packaging run 52575493548 were in progress at last check. Must recheck before declaring green.
 - PR #35 latest corrected head now has both required CI workflows successful: 52572982984 and 52572982792. PR #35 remains open and unmerged.
 - No Room schema, migration, ledger, production data, deletion or integration merge was changed.
+
+
+## Room migration verification plan
+- Added docs/ROOM_MIGRATION_AUDIT.md after comparing historical v1 and current v2 source. The v1→v2 migration is limited to six Client columns; Traveler, Booking and Ticket entity source hashes are unchanged. Schema export is disabled and no schema JSON/migration fixture is committed.
+- Next safe batch: enable schema export and generate versioned schema artifacts from controlled builds, add Room migration instrumentation tests for populated v1 clients/default values/foreign-key integrity, then verify on emulator. No schema/ledger changes are authorized by this audit.
