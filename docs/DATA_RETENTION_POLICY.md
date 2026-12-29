@@ -24,7 +24,7 @@
 - Existing database rows and schema are not modified by this safety patch; no migration or destructive data operation is included.
 - This is a temporary fail-safe while reversible archive/restore and dependency-safe deletion are implemented. Final deletion remains owner-only; this patch does not yet implement owner authentication, approval workflow, or archive/restore.
 - Client-to-booking and booking/traveler-to-ticket cascade constraints remain in the existing schema. A later migration must replace destructive cascades after official Room schema fixtures and migration tests are ready.
-- Deletion remains unavailable in this patch until the archive/restore lifecycle and retention checks are implemented and tested. This is a data-safety gate, not an owner-only rule.
+- Deletion remains unavailable in this patch until the archive/restore lifecycle and retention checks are implemented and tested; any future final deletion remains owner-only.
 
 ## Required follow-up before enabling deletion
 - Implement persistent archive/restore fields and a reviewed Room migration using generated schema fixtures.
