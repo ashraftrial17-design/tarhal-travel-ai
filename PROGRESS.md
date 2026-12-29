@@ -6,7 +6,7 @@
 
 ## Current status
 - Repository: ashraftrial17-design/tarhal-travel-ai.
-- Integration branch: integration/tarhal-unified-platform; verified head: dc6e99e1345d31e7a415cad6d6b86e73ad965c1a.
+- Integration branch: integration/tarhal-unified-platform; verified head: 629132217039bce337782d311f6ebf9a6672bfba.
 - PR #30 merged into integration; merge commit 520a24fdbc0f2aeeb59da978029d234bcc506182. It hardens CSV formula neutralization after leading whitespace.
 - PR #29 merged Android Integration CI workflow; merge commit 29c1706846e33011bffd8551625769a6d776b009.
 - PR #26 merged safe CSV export foundation; merge commit 8868c861d5e429fe796dee8f5b8655261830ac05.
@@ -55,14 +55,14 @@
 - Android Auto Backup remains disabled; there is no automatic device/cloud recovery until encrypted backup/restore is implemented and tested.
 - Logo branding is verified in JSON backup only; coverage across every export format remains incomplete.
 - Booking/trip/ticket monetary fields still use Double, contrary to the no-floating-point-money decision; conversion needs a reviewed migration and separate approval.
-- Room schema export is disabled (exportSchema = false). Exact v1 source baseline has now been located at commit 26d60fcb51691b608be91e3d0dd40e107e04835e; commit f211b77009fdca8d661327060709aec56dd84308 introduced v2 and MIGRATION_1_2. A generated Room v1 schema JSON fixture and migration test are still not present.
+- Room schema export is disabled (exportSchema = false). Exact v1 source baseline has now been located at commit 26d60fcb51691b608be91e3d0dd40e107e04835e; commit f211b77009fdca8d661327060709aec56dd84308 introduced v2 and MIGRATION_1_2. The exact historical v1 database declaration is available at commit 26d60fcb51691b608be91e3d0dd40e107e04835e (Room version 1, same nine entities, exportSchema=false). This is source baseline only; generated Room schema JSON and migration test are still missing.
 - Entity review found cascading deletes from clients to bookings and from bookings/travelers to tickets; assess against financial/history retention before enabling destructive deletion flows.
 - Notifications/events and scheduled reminders are not verified complete.
 - Image/video studio and AI provider quota/failover routing are not verified complete.
 - Android/Web/Windows shared-data integration and end-to-end acceptance tests remain open.
 
 ## Next step
-1. Generate the Room v1 schema from the exact historical v1 source, then enable schema export and add migration tests on an isolated branch. Do not guess a schema or touch user databases.
+1. Use the exact historical v1 source at 26d60fcb51691b608be91e3d0dd40e107e04835e to generate the official Room v1 schema fixture in a controlled build; then enable schema export and add migration tests on an isolated branch. Do not hand-invent schema JSON or touch user databases.
 2. Validate v1-to-v2 migration preserves existing client rows and default values for all six added columns.
 3. Design encrypted backup/restore with key management and recovery tests; keep Android Auto Backup disabled meanwhile.
 4. Review cascade-delete behavior and monetary Double fields; propose non-destructive, migration-safe fixes for approval.
