@@ -176,3 +176,24 @@ This section is additive. It expands the CRM and acceptance specifications; it d
 ## Room migration verification plan
 - Added docs/ROOM_MIGRATION_AUDIT.md after comparing historical v1 and current v2 source. The v1→v2 migration is limited to six Client columns; Traveler, Booking and Ticket entity source hashes are unchanged. Schema export is disabled and no schema JSON/migration fixture is committed.
 - Next safe batch: enable schema export and generate versioned schema artifacts from controlled builds, add Room migration instrumentation tests for populated v1 clients/default values/foreign-key integrity, then verify on emulator. No schema/ledger changes are authorized by this audit.
+
+
+## Active implementation batches — latest verified state
+### CRM follow-up relationship correction — PR #37
+- Isolated branch `fix/crm-traveler-client-followup-relations`; exact head `72b69d37565ad52877eaf570b21ad9fdaa17e971`.
+- Uses explicit `Traveler.clientId` ownership to resolve follow-up → traveler → client; client profile history aggregates only follow-ups of its linked travelers. Today's follow-up list displays traveler context and uses linked client contact details with traveler phone fallback.
+- Unit tests cover colliding numeric IDs, multiple travelers under one client, exclusion of other-client follow-ups, and unlinked traveler.
+- Latest CI run IDs: Integration `52575626286`, APK `52575626343`; both were still in_progress at the last check. Earlier superseded runs for prior head were cancelled/in progress; do not count them as passing.
+- No Room schema, financial records, or deletion behavior changed.
+
+### Room schema export foundation — PR #38
+- Isolated branch `chore/room-schema-export-baseline`; exact head `3f38ae3599a140ae330a6da92377cfb2c83d88d9`.
+- Enables Room schema export, configures KAPT output at `app/schemas`, and uploads generated schema as a 14-day CI artifact.
+- Latest CI runs: Integration `52576449428`, APK `52576449531`; both queued at the last check.
+- This only enables generated schema evidence. No entity, version, migration SQL, database contents or ledger changed. Historical v1 schema still needs a controlled build from the exact v1 revision; do not hand-author JSON.
+
+### Other open PR verification
+- PR #34 exact head `8200ee4`: Integration `52549082768` and APK `52549082714` passed. Physical tablet file-opening acceptance remains pending.
+- PR #36 exact head `f323fe3`: Integration `52552918991` and APK `52552918844` passed. Physical tablet draft/editor acceptance remains pending.
+- PR #35 exact corrected head `ced8eaf`: Integration `52572982984` and APK `52572982792` passed. Owner-only final deletion policy is documented; archive/restore and owner authentication remain unimplemented.
+- All four PRs remain open and unmerged; merge approval remains with the user.
