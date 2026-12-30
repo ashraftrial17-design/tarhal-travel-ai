@@ -60,6 +60,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.tirhal.ai.data.local.DatabaseProvider
 import com.tirhal.ai.data.local.entity.ClientEntity
+import com.tirhal.ai.data.local.relations.followUpsForClient
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -74,6 +75,7 @@ fun ClientsScreen() {
     val database = remember { DatabaseProvider.getDatabase(context) }
 
     val clientsList by database.clientDao().getAllClients().collectAsState(initial = emptyList())
+    val travelersList by database.travelerDao().getAllTravelers().collectAsState(initial = emptyList())
     val bookingsList by database.bookingDao().getAllBookings().collectAsState(initial = emptyList())
     val followUpsList by database.followUpActionDao().getAllFollowUpActions().collectAsState(initial = emptyList())
 
@@ -232,7 +234,7 @@ fun ClientsScreen() {
 
     selectedClientDetail?.let { client ->
         val clientBookings = bookingsList.filter { it.clientId == client.id }
-        val clientFollowUps = followUpsList.filter { it.travelerId == client.id }
+        val clientFollowUps = followUpsForClient(client.id, travelersList, followUpsList)
 
         val totalBookingsValue = clientBookings.sumOf { it.totalAmount }
         val totalPaid = clientBookings.sumOf { it.paidAmount }
