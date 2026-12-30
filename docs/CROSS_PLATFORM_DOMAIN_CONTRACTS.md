@@ -50,6 +50,7 @@ Status: normative implementation contract for Android, Web and Windows. This doc
 ## 8. Branding and localization
 - Arabic RTL is the primary experience on all platforms; use IBM Plex Sans Arabic.
 - Display the approved original Tarhal logo visibly in the external Web/Windows interface, matching its presence in the internal interface.
+- The approved source asset `platforms/web/public/brand/tarhal-logo-original.webp` has verified SHA-256 `b10d348e0f36a2d9e67d0ec1d5e06f69cf94742b7a24d5075dd8f0a4dfa8f3da`; CI must verify this exact digest before accepting branding changes.
 - Reuse `/brand/tarhal-logo-original.webp` in the external shell; preserve the original asset byte-for-byte and its natural proportions. Do not redraw, recolor, crop or distort it.
 - Keep the logo visible and legible on desktop and mobile layouts; verify its accessible Arabic alternative text and rendered image in unit and browser E2E tests.
 - User-provided Arabic content must be rendered as text, not interpreted as formulas or markup in exports.
