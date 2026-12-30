@@ -1,5 +1,15 @@
+import {createHash} from "node:crypto";
+import {readFileSync} from "node:fs";
 import {expect,test} from "@playwright/test";
-test("external web shell loads the exact original Tarhal logo in Arabic RTL on desktop and mobile",async({page})=>{
+
+const APPROVED_TARHAL_LOGO_SHA256="b10d348e0f36a2d9e67d0ec1d5e06f69cf94742b7a24d5075dd8f0a4dfa8f3da";
+
+test("external shell uses the exact approved original Tarhal logo asset",()=>{
+  const logoBytes=readFileSync(new URL("../public/brand/tarhal-logo-original.webp",import.meta.url));
+  expect(createHash("sha256").update(logoBytes).digest("hex")).toBe(APPROVED_TARHAL_LOGO_SHA256);
+});
+
+test("external web shell loads the original Tarhal logo in Arabic RTL on desktop and mobile",async({page})=>{
   await page.setViewportSize({width:1440,height:900});
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("dir","rtl");
@@ -15,6 +25,7 @@ test("external web shell loads the exact original Tarhal logo in Arabic RTL on d
   await expect.poll(()=>logo.evaluate((img:HTMLImageElement)=>img.complete&&img.naturalWidth>0&&img.naturalHeight>0)).toBe(true);
   await expect.poll(()=>logo.evaluate((img:HTMLImageElement)=>img.getBoundingClientRect().height)).toBeGreaterThan(0);
 });
+
 test("navigation remains usable at desktop width",async({page})=>{
   await page.setViewportSize({width:1440,height:900});
   await page.goto("/");
