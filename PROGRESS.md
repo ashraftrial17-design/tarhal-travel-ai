@@ -22,15 +22,14 @@
 - #42 does not add archive/restore or owner-authorized final deletion. Unsafe hard-delete remains disabled; schema and cascade rules are unchanged and require a separately reviewed migration.
 
 ## Web and Windows work — open draft PR
-- PR #45: current-base selective port of Arabic RTL Web/PWA shell, navigation, TypeScript/Vite config, browser E2E shell test, Tauri Windows foundation, original logo and IBM Plex Sans Arabic font assets. Head dd3e6aea03ef57675f30548430327aaa95a446be.
-- Existing Web/Windows workflow was triggered on PR #45: run 52803524446 (Web job queued); Android workflow run 52803527631 also queued. Earlier source-branch Web/Windows run 52583059198 succeeded, but it does not replace testing this current-base port.
+- PR #45: current-base selective port of Arabic RTL Web/PWA shell, navigation, TypeScript/Vite config, browser E2E shell test, Tauri Windows foundation, original logo and IBM Plex Sans Arabic assets. Also includes shared cross-platform domain contracts and a typed Web CRM resolver with regression tests. Latest head 790bac04e802fea0223ef4897ecb20ce53d944a9.
+- Current-head Web/Windows run 52804468534 and Android run 52804468573 were queued/pending at last check. Earlier run 52803524446 was cancelled after the branch advanced. Earlier source-branch Web/Windows run 52583059198 succeeded but does not replace current-head testing.
 - Platform UI explicitly identifies itself as a local experimental shell. Shared authentication, organization/branch authorization, persistent operational data and cross-platform sync are not implemented or verified.
 - No Main, Supabase, production data, Room schema or financial ledger changes were made by PR #45.
 
 ## Verification status
-- PR #41 Android runs 52802980691/52802980879: queued at last check.
-- PR #42 Android runs 52803830434/52803830481: pending/queued at last check.
-- PR #45 Web/Windows run 52803524446 and Android run 52803527631: queued at last check.
+- PR #42 Android runs 52804653765/52804653791: queued at last check.
+- PR #45 Web/Windows run 52804468534: queued; Android run 52804468573: pending at last check.
 - No latest combined APK has been installed on a physical device. Physical acceptance and opening exported files on the user's device remain pending.
 - CI success on old heads is not evidence for these refreshed PR heads; only exact-head results count.
 
@@ -44,7 +43,7 @@
 - Backups must be encrypted, restorable and recovery-tested; exports are not backups.
 
 ## Remaining work and next execution
-1. Review exact-head Android CI for #41/#42; fix failures on isolated branches and rerun.
+1. Review exact-head Android CI for #42; fix failures on isolated branches and rerun.
 2. Review #45 Web typecheck, unit, browser E2E, production build, Windows installer and artifact results; fix issues on its branch.
 3. Resolve any residual Android integration overlap, then seek explicit merge approval for the verified draft PRs.
 4. Build one combined Android candidate, record APK SHA-256, and perform supervised synthetic-data phone acceptance.
