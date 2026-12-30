@@ -49,8 +49,9 @@ Status: normative implementation contract for Android, Web and Windows. This doc
 
 ## 8. Branding and localization
 - Arabic RTL is the primary experience on all platforms; use IBM Plex Sans Arabic.
-- The external Web/Windows interface must not display an image of the Tarhal logo, including in its visible page shell or PWA manifest icons.
-- Keep the approved original logo asset byte-for-byte for explicitly authorized internal surfaces and approved package identity use only; never redraw, recolor, crop or distort it.
+- Display the approved original Tarhal logo visibly in the external Web/Windows interface, matching its presence in the internal interface.
+- Reuse `/brand/tarhal-logo-original.webp` in the external shell; preserve the original asset byte-for-byte and its natural proportions. Do not redraw, recolor, crop or distort it.
+- Keep the logo visible and legible on desktop and mobile layouts; verify its accessible Arabic alternative text and rendered image in unit and browser E2E tests.
 - User-provided Arabic content must be rendered as text, not interpreted as formulas or markup in exports.
 - Spreadsheet exports must neutralize formula injection.
 
@@ -76,7 +77,7 @@ The same scenario and expected outcome must be tested on Android, Web and Window
 
 ## 10. Platform acceptance
 - Android: unit tests, Room migration tests, emulator smoke tests, then physical-device acceptance with synthetic data.
-- Web: TypeScript check, unit tests, Playwright E2E, production build, responsive/RTL and keyboard-accessibility checks; assert no logo image is rendered.
-- Windows: Tauri build, installer launch/uninstall smoke test, no logo image in the application page UI, and Arabic rendering.
+- Web: TypeScript check, unit tests, Playwright E2E, production build, responsive/RTL and keyboard-accessibility checks; assert the original Tarhal logo image is rendered and visible.
+- Windows: Tauri build, installer launch/uninstall smoke test, original Tarhal logo visible in the application page UI, and Arabic rendering.
 - Cross-platform: compare the same regression vectors, permissions, state transitions, validation and error semantics on all three platforms.
 - The current Web/Windows shell is a navigation foundation only. Shared authentication, persistent operational data, organization/branch authorization and synchronization must be implemented and tested before production use.
