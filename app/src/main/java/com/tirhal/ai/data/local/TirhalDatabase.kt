@@ -34,7 +34,7 @@ import com.tirhal.ai.data.local.entity.TripEntity
         GuarantorEntity::class
     ],
     version = 2,
-    exportSchema = false
+    exportSchema = true
 )
 abstract class TirhalDatabase : RoomDatabase() {
     abstract fun clientDao(): ClientDao
