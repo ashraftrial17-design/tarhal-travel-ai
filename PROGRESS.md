@@ -67,3 +67,13 @@
 3. Design encrypted backup/restore with key management and recovery tests; keep Android Auto Backup disabled meanwhile.
 4. Highest-priority data-retention issue: design client archival/soft-delete and prevent booking/ticket cascade loss; obtain approval before changing schema or delete behavior. Also review monetary Double fields and propose a precise migration.
 5. Continue physical-device acceptance, export-logo coverage, reminders, media studio, AI quota/failover, and Android/Web/Windows integration in isolated, tested increments.
+
+
+## Android pilot readiness update (2026-12-30)
+- A clean QA branch `qa/android-pilot-readiness-current` was created directly from the current integration head `ce4ae69b36c786901e50ae2a8fed6487d2ecfb3e`; it is isolated from Integration and Main.
+- Added `docs/ANDROID_PILOT_ACCEPTANCE.md`: supervised synthetic-data pilot gates, defect template, regression-test requirement, and cross-platform behavior reuse rules.
+- PR #39 was closed without merge because its first branch was based on an older historical source commit; the documentation is being re-created on this clean branch to avoid stale-base conflicts.
+- Latest recorded exact-head CI checks for PRs #34–#38 all show success for Unit tests/build, artifact build, and Emulator Smoke Test. This is per-PR evidence only, not a combined candidate APK or physical-device acceptance.
+- File overlap found: #35 and #37 both modify `ClientsScreen.kt`; #36 and #37 both modify `FollowUpTrackingScreen.kt`. These require semantic conflict review and selective integration, not blind merge.
+- No app code, Room schema, Supabase, production data, or financial logic changed in this readiness task.
+- Do not use real customer/passport/financial data until backup/recovery, encryption coverage, authorization, and data-retention gates pass.
