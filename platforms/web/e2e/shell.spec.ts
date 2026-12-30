@@ -9,7 +9,7 @@ test("external shell uses the exact approved original Tarhal logo asset",()=>{
   expect(createHash("sha256").update(logoBytes).digest("hex")).toBe(APPROVED_TARHAL_LOGO_SHA256);
 });
 
-test("external web shell loads the original Tarhal logo in Arabic RTL on desktop and mobile",async({page})=>{
+test("external web shell loads the original Tarhal logo in Arabic RTL on desktop and mobile",async({page},testInfo)=>{
   await page.setViewportSize({width:1440,height:900});
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("dir","rtl");
@@ -19,11 +19,13 @@ test("external web shell loads the original Tarhal logo in Arabic RTL on desktop
   await expect(logo).toHaveAttribute("src","/brand/tarhal-logo-original.webp");
   await expect.poll(()=>logo.evaluate((img:HTMLImageElement)=>img.complete&&img.naturalWidth>0&&img.naturalHeight>0)).toBe(true);
   await expect.poll(()=>logo.evaluate((img:HTMLImageElement)=>img.getBoundingClientRect().height)).toBeGreaterThan(0);
+  await page.screenshot({path:testInfo.outputPath("tarhal-logo-desktop.png"),fullPage:true});
 
   await page.setViewportSize({width:390,height:844});
   await expect(logo).toBeVisible();
   await expect.poll(()=>logo.evaluate((img:HTMLImageElement)=>img.complete&&img.naturalWidth>0&&img.naturalHeight>0)).toBe(true);
   await expect.poll(()=>logo.evaluate((img:HTMLImageElement)=>img.getBoundingClientRect().height)).toBeGreaterThan(0);
+  await page.screenshot({path:testInfo.outputPath("tarhal-logo-mobile.png"),fullPage:true});
 });
 
 test("navigation remains usable at desktop width",async({page})=>{
