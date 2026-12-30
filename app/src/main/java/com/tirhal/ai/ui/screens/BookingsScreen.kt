@@ -80,11 +80,8 @@ fun BookingsScreen() {
     var showAddEditDialog by remember { mutableStateOf(false) }
     var bookingToEdit by remember { mutableStateOf<BookingEntity?>(null) }
     var selectedBookingDetail by remember { mutableStateOf<BookingEntity?>(null) }
-    var bookingToDelete by remember { mutableStateOf<BookingEntity?>(null) }
-    var pendingDeleteBooking by remember { mutableStateOf<BookingEntity?>(null) }
 
     val filteredBookings = bookingsList.filter { booking ->
-        if (booking.id == pendingDeleteBooking?.id) return@filter false
         val clientName = clientsList.find { it.id == booking.clientId }?.fullName ?: ""
         val tripCode = tripsList.find { it.id == booking.tripId }?.tripCode ?: ""
         booking.bookingReference.contains(searchQuery, ignoreCase = true) ||
@@ -155,7 +152,6 @@ fun BookingsScreen() {
                                 bookingToEdit = booking
                                 showAddEditDialog = true
                             },
-                            onDeleteClick = { if (pendingDeleteBooking == null) bookingToDelete = booking }
                         )
                     }
                 }
@@ -242,62 +238,7 @@ fun BookingsScreen() {
         )
     }
 
-    bookingToDelete?.let { booking ->
-        AlertDialog(
-            onDismissRequest = { bookingToDelete = null },
-            title = { Text("تأكيد حذف الحجز") },
-            text = { Text("هل أنت تأكد من حذف الحجز رقم '${booking.bookingReference}'؟") },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        bookingToDelete = null
-                        pendingDeleteBooking = booking
-                        scope.launch {
-                            val snackbarResult = CompletableDeferred<SnackbarResult>()
-                            val snackbarJob = launch {
-                                snackbarResult.complete(
-                                    snackbarHostState.showSnackbar(
-                                        message = "تم إخفاء الحجز ${booking.bookingReference}",
-                                        actionLabel = "تراجع",
-                                        withDismissAction = false,
-                                        duration = SnackbarDuration.Indefinite
-                                    )
-                                )
-                            }
 
-                            val undoResult = withTimeoutOrNull(5_000L) { snackbarResult.await() }
-                            if (undoResult == SnackbarResult.ActionPerformed) {
-                                pendingDeleteBooking = null
-                            } else if (pendingDeleteBooking?.id == booking.id) {
-                                try {
-                                    withContext(Dispatchers.IO) {
-                                        database.bookingDao().deleteBooking(booking)
-                                    }
-                                    Toast.makeText(context, "تم حذف الحجز نهائياً", Toast.LENGTH_SHORT).show()
-                                } catch (error: kotlinx.coroutines.CancellationException) {
-                                    throw error
-                                } catch (error: Exception) {
-                                    Toast.makeText(context, "تعذر حذف الحجز؛ بقيت بياناته محفوظة", Toast.LENGTH_LONG).show()
-                                } finally {
-                                    pendingDeleteBooking = null
-                                }
-                            }
-
-                            snackbarJob.cancel()
-                            snackbarHostState.currentSnackbarData?.dismiss()
-                        }
-                    }
-                ) {
-                    Text("حذف")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { bookingToDelete = null }) {
-                    Text("إلغاء")
-                }
-            }
-        )
-    }
 }
 
 @Composable
@@ -307,7 +248,6 @@ fun BookingItemCard(
     tripInfo: String,
     onCardClick: () -> Unit,
     onEditClick: () -> Unit,
-    onDeleteClick: () -> Unit
 ) {
     Card(
         modifier = Modifier
@@ -371,9 +311,6 @@ fun BookingItemCard(
 
             IconButton(onClick = onEditClick) {
                 Icon(Icons.Default.Edit, contentDescription = "تعديل", tint = MaterialTheme.colorScheme.primary)
-            }
-            IconButton(onClick = onDeleteClick) {
-                Icon(Icons.Default.Delete, contentDescription = "حذف", tint = MaterialTheme.colorScheme.error)
             }
         }
     }
