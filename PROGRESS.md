@@ -25,7 +25,7 @@
 - PR #45 selectively ports Arabic RTL Web/PWA shell, Tauri Windows foundation, shared domain contracts, typed Web CRM/service-request guards and regression tests.
 - **The original Tarhal logo is displayed in the external Web/Windows interface, matching the internal interface.** App.tsx uses the retained original asset at /brand/tarhal-logo-original.webp; CSS preserves its proportions, and Arabic alt text is provided.
 - Added unit and Playwright assertions that the original logo is visible and loaded from the approved asset path; cross-platform contracts and PR description now state the correct logo requirement.
-- PR #45 current head: 02ee6bd511ed3958cab4067374648c13d655ccac. Exact-head runs: Android Integration 52807678908 (pending), Web/Windows 52807678931 (pending), APK Packaging 52807678927 (queued).
+- PR #45 current head: 717f6f240085aa7331ae01693dc225758e00da61. Exact-head runs: Android Integration 52807937125 (queued), Web/Windows 52807937209 (queued), APK Packaging 52807937133 (queued).
 - The original logo file itself was not modified. The Windows package icon generator continues to use the official logo.
 - Web/Windows shell is still local experimental UI only. Shared authentication, organization/branch authorization, persistent operational data and synchronization are not implemented or claimed.
 - No Main, Supabase, production data, Room schema or financial ledger changes in #45.
