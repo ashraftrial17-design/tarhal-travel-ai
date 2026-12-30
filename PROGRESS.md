@@ -23,9 +23,10 @@
 
 ## Web and Windows work — open draft PR
 - PR #45 selectively ports Arabic RTL Web/PWA shell, Tauri Windows foundation, shared domain contracts, typed Web CRM/service-request guards and regression tests.
-- **External Web/Windows page interface must contain no Tarhal logo image.** Removed the visible logo from App.tsx, removed PWA manifest image icons and service-worker logo precache, removed obsolete logo CSS, and added unit/Playwright assertions that no image element is rendered.
-- Original logo asset remains byte-for-byte in repository for explicitly authorized internal/package identity uses only; it is not rendered in the external interface.
-- PR #45 latest head: b388a14975d88b5d67c65ca0f68f0b8d407aa113. Exact-head CI runs: Web/Windows 52806833804, Android Integration 52806833767, APK Packaging 52806833756; all queued at latest check.
+- **The original Tarhal logo is displayed in the external Web/Windows interface, matching the internal interface.** App.tsx uses the retained original asset at /brand/tarhal-logo-original.webp; CSS preserves its proportions, and Arabic alt text is provided.
+- Added unit and Playwright assertions that the original logo is visible and loaded from the approved asset path; cross-platform contracts and PR description now state the correct logo requirement.
+- PR #45 current head: 02ee6bd511ed3958cab4067374648c13d655ccac. Exact-head runs: Android Integration 52807678908 (pending), Web/Windows 52807678931 (pending), APK Packaging 52807678927 (queued).
+- The original logo file itself was not modified. The Windows package icon generator continues to use the official logo.
 - Web/Windows shell is still local experimental UI only. Shared authentication, organization/branch authorization, persistent operational data and synchronization are not implemented or claimed.
 - No Main, Supabase, production data, Room schema or financial ledger changes in #45.
 
@@ -39,7 +40,7 @@
 
 ## Remaining work and next execution
 1. Monitor exact-head CI for #42 and #45; inspect failed jobs/logs and fix only on isolated branches.
-2. Verify no logo image in built Web UI and PWA manifest; run full responsive/RTL/browser acceptance and Windows installer checks.
+2. Verify the original logo is visible in the built Web UI at desktop/mobile sizes; run full RTL/browser acceptance and Windows installer checks.
 3. Build one combined Android candidate after CI, record APK SHA-256, then supervised synthetic-data phone acceptance.
 4. Seek explicit merge approval for verified draft PRs; no automatic merge.
 5. Continue encrypted backup/restore, archive lifecycle, multi-org authorization, append-only contact history, reminders, AI quota/failover, media studio and shared-data synchronization in isolated increments.
