@@ -1,7 +1,6 @@
 package com.tirhal.ai.data.local.dao
 
 import androidx.room.Dao
-import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
@@ -23,6 +22,4 @@ interface FollowUpActionDao {
     @Update
     suspend fun updateAction(action: FollowUpActionEntity)
 
-    @Delete
-    suspend fun deleteAction(action: FollowUpActionEntity)
 }

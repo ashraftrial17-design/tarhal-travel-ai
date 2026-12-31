@@ -1,7 +1,6 @@
 package com.tirhal.ai.data.local.dao
 
 import androidx.room.Dao
-import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
@@ -26,6 +25,4 @@ interface TravelerDao {
     @Update
     suspend fun updateTraveler(traveler: TravelerEntity)
 
-    @Delete
-    suspend fun deleteTraveler(traveler: TravelerEntity)
 }
